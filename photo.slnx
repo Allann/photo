@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="photo.AppHost/photo.AppHost.csproj" />
+  <Project Path="photo.ServiceDefaults/photo.ServiceDefaults.csproj" />
+</Solution>

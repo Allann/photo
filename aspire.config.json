@@ -1,0 +1,5 @@
+{
+    "appHost": {
+        "path": "photo.AppHost\\photo.AppHost.csproj"
+    }
+}
