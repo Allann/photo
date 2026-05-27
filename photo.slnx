@@ -1,4 +1,8 @@
 <Solution>
   <Project Path="photo.AppHost/photo.AppHost.csproj" />
   <Project Path="photo.ServiceDefaults/photo.ServiceDefaults.csproj" />
+  <Project Path="photo.Domain/photo.Domain.csproj" />
+  <Project Path="photo.Infrastructure/photo.Infrastructure.csproj" />
+  <Project Path="photo.Api/photo.Api.csproj" />
+  <Project Path="photo.Tests/photo.Tests.csproj" />
 </Solution>

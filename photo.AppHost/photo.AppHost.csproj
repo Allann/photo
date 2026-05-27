@@ -8,4 +8,12 @@
     <UserSecretsId>8fad96c8-75d7-4042-9f38-f4cc009e48da</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.3.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../photo.Api/photo.Api.csproj" />
+  </ItemGroup>
+
 </Project>

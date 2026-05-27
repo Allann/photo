@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../photo.Domain/photo.Domain.csproj" />
+    <ProjectReference Include="../photo.Infrastructure/photo.Infrastructure.csproj" />
+    <ProjectReference Include="../photo.ServiceDefaults/photo.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
