@@ -1,5 +1,7 @@
 # Photo — Australian Photography Community Platform
 
+[![CI](https://github.com/Allann/photo/actions/workflows/ci.yml/badge.svg)](https://github.com/Allann/photo/actions/workflows/ci.yml)
+
 A community platform built for local Australian photography groups. Designed around human connection, peer critique, and real-world meetups — not algorithmic feeds or engagement metrics.
 
 ## What It Is

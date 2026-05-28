@@ -97,6 +97,21 @@ All AI-generated critique is labelled as AI-sourced in the UI — product requir
 
 ---
 
+## CI/CD
+
+| Concern | Choice |
+|---|---|
+| Platform | GitHub Actions |
+| Workflow | `.github/workflows/ci.yml` |
+| Triggers | Push to `main`; pull requests targeting `main` |
+| Build | `dotnet build photo.slnx --configuration Release` |
+| Test | `dotnet test photo.slnx --configuration Release` + coverlet coverage collection |
+| Test database | Testcontainers.PostgreSql — spins up a real PostgreSQL container per run, no external DB required |
+| Runner | `ubuntu-latest` (Docker available for Testcontainers) |
+| Aspire workload | Installed via `dotnet workload install aspire` before build |
+
+---
+
 ## Key constraints
 
 - **Full-res images never served publicly** — enforced at the serving layer (ADR-0003)
