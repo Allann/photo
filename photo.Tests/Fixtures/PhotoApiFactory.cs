@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -62,6 +63,46 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 options.MapInboundClaims = false;
             });
         });
+    }
+
+    public async Task AssignSiteAdminRoleAsync(Guid userId)
+    {
+        using var http = new HttpClient();
+
+        // Get admin token for Keycloak master realm
+        var tokenResp = await http.PostAsync(
+            $"{_keycloakBaseUrl}realms/master/protocol/openid-connect/token",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "password",
+                ["client_id"] = "admin-cli",
+                ["username"] = "admin",
+                ["password"] = "admin",
+            }));
+        tokenResp.EnsureSuccessStatusCode();
+        var tokenBody = await tokenResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var adminToken = tokenBody.GetProperty("access_token").GetString()!;
+
+        // Fetch the SiteAdmin role definition
+        using var roleReq = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{_keycloakBaseUrl}admin/realms/{KeycloakRealmSetup.Realm}/roles/SiteAdmin");
+        roleReq.Headers.Authorization = new("Bearer", adminToken);
+        var roleResp = await http.SendAsync(roleReq);
+        roleResp.EnsureSuccessStatusCode();
+        var roleJson = await roleResp.Content.ReadAsStringAsync();
+
+        // Assign the role to the user
+        using var assignReq = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{_keycloakBaseUrl}admin/realms/{KeycloakRealmSetup.Realm}/users/{userId}/role-mappings/realm");
+        assignReq.Headers.Authorization = new("Bearer", adminToken);
+        assignReq.Content = new StringContent(
+            $"[{roleJson}]",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        var assignResp = await http.SendAsync(assignReq);
+        assignResp.EnsureSuccessStatusCode();
     }
 
     public PhotoDbContext CreateDbContext()

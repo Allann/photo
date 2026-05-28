@@ -1,8 +1,11 @@
 using Keycloak.AuthServices.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
 using photo.Api.Features.Auth;
 using photo.Api.Features.Health;
+using photo.Api.Features.Identity;
 using photo.Api.Features.Members;
+using photo.Api.Features.Taxonomy;
 using photo.Infrastructure;
 using photo.Infrastructure.Data;
 
@@ -13,6 +16,7 @@ builder.AddServiceDefaults();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
+builder.Services.AddSingleton<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -31,6 +35,7 @@ app.MapDefaultEndpoints();
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapMemberEndpoints();
+app.MapTaxonomyEndpoints();
 
 app.Run();
 
