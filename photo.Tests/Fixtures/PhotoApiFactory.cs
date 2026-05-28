@@ -10,8 +10,7 @@ namespace photo.Tests.Fixtures;
 
 public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:17-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -19,8 +19,10 @@ The platform is deliberately community-first. Groups earn autonomy by meeting me
 
 - [x] Product vision, PRD, and 64 user stories
 - [x] Full PostgreSQL data model
-- [x] Architecture Decision Records (ADRs 0001–0007)
+- [x] Architecture Decision Records (ADRs 0001–0008)
 - [x] Tech stack decisions and privacy compliance strategy
+- [x] Multi-context repo structure (CONTEXT-MAP.md + per-context CONTEXT.md files)
+- [x] Modular monolith scaffold: Domain, Infrastructure, Api, Tests projects
 - [x] .NET Aspire application host scaffolding
 - [x] Shared service defaults (OpenTelemetry, health checks, resilience)
 - [ ] Domain services (Taxonomy, Groups, Posts, Critique, Events, Identity)
@@ -46,24 +48,37 @@ The platform is deliberately community-first. Groups earn autonomy by meeting me
 
 ```
 photo/
-├── photo.AppHost/          # .NET Aspire host — entry point for the distributed app
-├── photo.ServiceDefaults/  # Shared library: OpenTelemetry, health checks, resilience
-├── docs/                   # ADRs, PRD, data model, competitor analysis
-└── CONTEXT.md              # Product terminology guide (read before contributing)
+├── photo.AppHost/              # .NET Aspire host — entry point for the distributed app
+├── photo.ServiceDefaults/      # Shared library: OpenTelemetry, health checks, resilience
+├── photo.Domain/               # Pure domain layer: value objects, aggregates, state machines
+├── photo.Infrastructure/       # EF Core, repositories, blob storage, image processing
+├── photo.Api/                  # ASP.NET Core Minimal API — vertical feature slices
+│   └── Features/
+│       ├── Identity/           # Members, roles, account lifecycle
+│       ├── Taxonomy/           # Node hierarchy, feed roll-up, reparent proposals
+│       ├── Groups/             # Group lifecycle and membership
+│       ├── Posts/              # Photo posts, EXIF metadata, moderation flags
+│       ├── ImageIngest/        # Upload validation, EXIF stripping, Master/Thumbnail storage
+│       ├── ImageServing/       # Quality tiers, watermarking, access control
+│       ├── Critique/           # Appreciation, structured critique, AI critique (post-launch)
+│       ├── Events/             # Formal Events and informal Shoot Invites
+│       └── MemberGallery/      # Per-member portfolio aggregation
+├── photo.Tests/                # Integration tests (xUnit + Testcontainers)
+├── docs/                       # ADRs, PRD, data model, competitor analysis
+└── CONTEXT-MAP.md              # Bounded context index — start here for terminology
 ```
 
 ## Documentation
 
 | Document | Description |
 |---|---|
+| [CONTEXT-MAP.md](CONTEXT-MAP.md) | Bounded context index — nine contexts, their language, and how they relate |
 | [docs/domain-model-rules.md](docs/domain-model-rules.md) | Rules for writing domain objects — value objects, state machines, aggregates, forbidden patterns |
 | [docs/ubiquitous-language.md](docs/ubiquitous-language.md) | Canonical term definitions for all domain concepts — normative for code, schema, and UI copy |
 | [docs/prd-v1-mvp.md](docs/prd-v1-mvp.md) | Full product requirements with user stories and module boundaries |
 | [docs/data-model.md](docs/data-model.md) | PostgreSQL schema, entity relationships, and group lifecycle state machine |
-| [CONTEXT.md](CONTEXT.md) | Preferred terminology quick-reference (e.g. "Group" not "Club", "Appreciation" not "Like") |
-| [docs/0004-tech-stack-and-hosting.md](docs/0004-tech-stack-and-hosting.md) | Tech stack rationale |
-| [docs/0005-mvp-boundary.md](docs/0005-mvp-boundary.md) | MVP scope — what ships v1 vs. what is deferred |
-| [docs/0006-privacy-act-compliance-v1.md](docs/0006-privacy-act-compliance-v1.md) | Australian Privacy Act compliance decisions |
+| [docs/adr/](docs/adr/) | Architecture Decision Records (system-wide); context-specific ADRs live alongside each feature |
+| [docs/adr-0008-project-architecture.md](docs/adr-0008-project-architecture.md) | Modular monolith, vertical slices, no MediatR, EF Core 10, Testcontainers |
 
 ## Getting Started
 
@@ -96,4 +111,4 @@ The Aspire dashboard will be available at the URL shown in the terminal output.
 
 ## Contributing
 
-Read [CONTEXT.md](CONTEXT.md) before writing any user-facing copy or API naming — terminology is intentional throughout the codebase.
+Read [CONTEXT-MAP.md](CONTEXT-MAP.md) before writing any user-facing copy, API naming, or schema identifiers. Each bounded context has its own `CONTEXT.md` under `photo.Api/Features/<Context>/` — read the one relevant to the area you're working in. Terminology is intentional throughout the codebase.
