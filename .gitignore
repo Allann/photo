@@ -14,6 +14,10 @@ obj/
 # Rider
 .idea/
 
+# Obsidian editor state
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
 # macOS
 .DS_Store
 
