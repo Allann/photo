@@ -37,7 +37,14 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return new PhotoDbContext(options);
     }
 
-    public async Task InitializeAsync() => await _postgres.StartAsync();
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PhotoDbContext>();
+        await db.Database.MigrateAsync();
+    }
 
     public new async Task DisposeAsync()
     {

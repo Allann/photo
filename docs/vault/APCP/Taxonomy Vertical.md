@@ -51,6 +51,13 @@ ApproveReparent(proposalId)
 - Reparent proposal lifecycle: pending → approved → path updated; pending → rejected → path unchanged
 - Immutability guards: assert `id`, `name`, `slug` cannot be changed after creation
 
+## Entity classes (issue #3)
+
+- `TaxonomyNode` — `photo.Domain/Entities/TaxonomyNode.cs`; configured in `TaxonomyNodeConfiguration`
+- `TaxonomyReparentProposal` — `photo.Domain/Entities/TaxonomyReparentProposal.cs`; configured in `TaxonomyReparentProposalConfiguration`
+- Typed IDs: `TaxonomyNodeId`, `ProposalId`
+- Value objects mapped via EF converters: `Slug`, `TaxonomyPath`
+
 ## Related
 
-[[Verticals Index]] | [[Groups Vertical]] | [[Posts Vertical]]
+[[Verticals Index]] | [[Groups Vertical]] | [[Posts Vertical]] | [[Domain Entities]] | [[EF Core Migrations Infrastructure]]

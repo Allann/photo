@@ -44,6 +44,13 @@ Archiving an intermediate Taxonomy Node (e.g. SE Qld) while child Groups remain 
 - Threshold mechanic: Dormant timer resets on membership rebound above Threshold
 - Feed Roll-up continues correctly when Group is DORMANT
 
+## Entity classes (issue #3)
+
+- `PhotoGroup` — `photo.Domain/Entities/PhotoGroup.cs`; configured in `PhotoGroupConfiguration`
+- `GroupTaxonomy` — `photo.Domain/Entities/GroupTaxonomy.cs`; configured in `GroupTaxonomyConfiguration`
+- `GroupStatus` — lookup entity seeded at migration time; codes as static constants on class
+- Typed IDs: `GroupId`, `GroupTaxonomyId`
+
 ## Related
 
-[[Verticals Index]] | [[Taxonomy Vertical]] | [[Identity Vertical]] | [[Posts Vertical]] | [[Events Vertical]]
+[[Verticals Index]] | [[Taxonomy Vertical]] | [[Identity Vertical]] | [[Posts Vertical]] | [[Events Vertical]] | [[Domain Entities]] | [[EF Core Migrations Infrastructure]]

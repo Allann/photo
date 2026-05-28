@@ -7,6 +7,8 @@ Australian Community Photography Platform — master index for this vault.
 - [[Verticals Index]] — all nine bounded contexts
 - [[Tech Stack]] — .NET 10, Next.js, PostgreSQL, Azure, Aspire
 - [[Domain Rules]] — value objects, state machines, aggregates, forbidden patterns
+- [[Domain Entities]] — all entity classes, typed IDs, value-object mapping notes
+- [[EF Core Migrations Infrastructure]] — migration tooling, auto-migration behaviour, CLI commands
 
 ## Cross-cutting concerns
 
