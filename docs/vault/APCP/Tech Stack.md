@@ -74,7 +74,7 @@ All image serving, watermarking, and C2PA embedding runs in Container Apps — n
 
 ## Auth
 
-ASP.NET Core Identity + Clerk. Details TBD — scoped to Identity vertical.
+Keycloak (OIDC/JWT) with `Keycloak.AuthServices.Authentication` in `photo.Api`, plus Keycloak admin/token integration in `photo.Infrastructure` for registration and login flows.
 
 ---
 

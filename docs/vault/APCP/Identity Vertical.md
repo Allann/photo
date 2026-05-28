@@ -38,11 +38,11 @@ Group Admin powers are strictly scoped to one Group — no cross-group elevation
 
 ## Auth
 
-ASP.NET Core Identity + Clerk. Role checks enforced via endpoint filters, not middleware-global guards.
+Keycloak (OIDC/JWT) with `Keycloak.AuthServices.Authentication` in the API. Local development orchestration is handled by Aspire AppHost; endpoint authorization is enforced at route-group level (`RequireAuthorization`) and middleware (`UseAuthentication`/`UseAuthorization`).
 
 ## Deferred
 
-- Paid Tier billing (Stripe, Clerk billing integration)
+- Paid Tier billing (Stripe or equivalent billing integration)
 - Editing Software Preference is stored in v1 but only consumed by AI Critique (post-launch)
 
 ## Related

@@ -41,7 +41,7 @@ The platform is deliberately community-first. Groups earn autonomy by meeting me
 | Database | PostgreSQL (Azure) |
 | Image Storage | Azure Blob Storage |
 | Image Processing | Azure Container Apps |
-| Auth | ASP.NET Core Identity + Clerk |
+| Auth | Keycloak (OIDC/JWT) + Keycloak.AuthServices |
 | Orchestration | .NET Aspire |
 | Observability | OpenTelemetry (OTLP) |
 | Hosting | Azure |

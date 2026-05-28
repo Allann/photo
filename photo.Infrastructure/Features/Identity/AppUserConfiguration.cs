@@ -27,11 +27,26 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
             .HasConversion(a => a.Value, raw => new Alias(raw))
             .IsRequired();
 
+        builder.Property(u => u.EditingSoftwarePreference)
+            .HasColumnName("editing_software")
+            .HasMaxLength(100);
+
         builder.Property(u => u.CreatedAt)
             .HasColumnName("created_at")
             .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw))
             .IsRequired();
 
+        builder.HasDiscriminator<string>("account_status")
+            .HasValue<ActiveMember>("Active")
+            .HasValue<MemberPendingDeletion>("PendingDeletion");
+
+        builder.Property<string>("account_status")
+            .HasMaxLength(20)
+            .IsRequired();
+
         builder.HasIndex(u => u.Email).IsUnique();
+        builder.HasIndex(u => u.DisplayName)
+            .IsUnique()
+            .HasDatabaseName("ix_app_user_display_name");
     }
 }

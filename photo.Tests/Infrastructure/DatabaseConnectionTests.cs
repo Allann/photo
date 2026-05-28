@@ -3,7 +3,8 @@ using Xunit;
 
 namespace photo.Tests.Infrastructure;
 
-public class DatabaseConnectionTests(PhotoApiFactory factory) : IClassFixture<PhotoApiFactory>
+[Collection(PhotoApiCollection.Name)]
+public class DatabaseConnectionTests(PhotoApiFactory factory)
 {
     [Fact]
     public async Task CanConnectToDatabase()

@@ -117,18 +117,36 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("display_name");
 
+                    b.Property<string>("EditingSoftwarePreference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("editing_software");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<string>("account_status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("DisplayName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_app_user_display_name");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
                     b.ToTable("app_user", (string)null);
+
+                    b.HasDiscriminator<string>("account_status").HasValue("AppUser");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Taxonomy.ReparentProposal", b =>
@@ -275,6 +293,20 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnName("dormant_since");
 
                     b.HasDiscriminator().HasValue("dormant");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Identity.ActiveMember", b =>
+                {
+                    b.HasBaseType("photo.Domain.Features.Identity.AppUser");
+
+                    b.HasDiscriminator().HasValue("Active");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Identity.MemberPendingDeletion", b =>
+                {
+                    b.HasBaseType("photo.Domain.Features.Identity.AppUser");
+
+                    b.HasDiscriminator().HasValue("PendingDeletion");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Taxonomy.ApprovedReparentProposal", b =>

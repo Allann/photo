@@ -1,16 +1,19 @@
+using Keycloak.AuthServices.Authentication;
 using Microsoft.EntityFrameworkCore;
+using photo.Api.Features.Auth;
+using photo.Api.Features.Health;
+using photo.Api.Features.Members;
 using photo.Infrastructure;
 using photo.Infrastructure.Data;
-using photo.Api.Features.Health;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-var connectionString = builder.Configuration.GetConnectionString("photo")
-    ?? throw new InvalidOperationException("Connection string 'photo' is not configured.");
+builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -21,8 +24,13 @@ if (app.Environment.IsDevelopment())
     await db.Database.MigrateAsync();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapDefaultEndpoints();
 app.MapHealthEndpoints();
+app.MapAuthEndpoints();
+app.MapMemberEndpoints();
 
 app.Run();
 
