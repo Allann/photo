@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { signIn } from "@/lib/auth"
 
-export function PublicHeader() {
+export async function PublicHeader() {
   return (
     <header className="border-b border-zinc-800 bg-zinc-950">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
