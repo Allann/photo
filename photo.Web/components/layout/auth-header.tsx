@@ -18,9 +18,9 @@ export async function AuthHeader() {
           <Link href="/post/new" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
             Upload
           </Link>
-          {session?.user?.name && (
+          {session?.user?.id && (
             <Link
-              href={`/gallery/${session.user.name}`}
+              href={`/gallery/${session.user.id}`}
               className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors"
             >
               My Gallery
