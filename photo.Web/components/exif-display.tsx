@@ -10,7 +10,7 @@ export function ExifDisplay({ exif }: Props) {
     exif.aperture != null && `f/${exif.aperture}`,
     exif.iso != null && `ISO ${exif.iso}`,
     exif.focalLength != null && `${exif.focalLength}mm`,
-    exif.make != null && exif.model != null && `${exif.make} ${exif.model}`,
+    exif.make != null && `${exif.make}${exif.model != null ? ` ${exif.model}` : ""}`,
   ].filter((v): v is string => typeof v === "string")
 
   if (pills.length === 0) return null
