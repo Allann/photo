@@ -12,8 +12,8 @@ using photo.Infrastructure.Data;
 namespace photo.Infrastructure.Migrations
 {
     [DbContext(typeof(PhotoDbContext))]
-    [Migration("20260528065606_RemoveMemberRoleUseTypeHierarchy")]
-    partial class RemoveMemberRoleUseTypeHierarchy
+    [Migration("20260602121235_InitialSchema")]
+    partial class InitialSchema
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
