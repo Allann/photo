@@ -14,6 +14,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddAzureBlobClient("blobs");
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
