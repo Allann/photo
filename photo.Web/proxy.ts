@@ -1,5 +1,5 @@
 export { auth as proxy } from "@/lib/auth"
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/post/:path*"],
+  matcher: ["/dashboard", "/dashboard/:path+", "/post", "/post/:path+"],
 }

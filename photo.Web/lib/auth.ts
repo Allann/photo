@@ -11,13 +11,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, account }) {
-      if (account?.access_token) {
+      if (account) {
         token.accessToken = account.access_token
+        token.refreshToken = account.refresh_token
+        token.expiresAt = account.expires_at
       }
       return token
     },
     async session({ session, token }) {
-      session.accessToken = token.accessToken as string
+      if (token.accessToken) {
+        session.accessToken = token.accessToken
+      }
       return session
     },
   },
