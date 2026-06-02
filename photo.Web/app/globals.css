@@ -81,40 +81,6 @@
   --sidebar-ring: oklch(0.7686 0.1647 68);
 }
 
-/* .dark mirrors :root — the app is always dark, no light mode */
-.dark {
-  --background: oklch(0.0988 0.0036 263);
-  --foreground: oklch(0.9474 0.0069 231);
-  --card: oklch(0.1529 0.0046 251);
-  --card-foreground: oklch(0.9474 0.0069 231);
-  --popover: oklch(0.1529 0.0046 251);
-  --popover-foreground: oklch(0.9474 0.0069 231);
-  --primary: oklch(0.7686 0.1647 68);
-  --primary-foreground: oklch(0.0988 0.0036 263);
-  --secondary: oklch(0.2693 0.0051 244);
-  --secondary-foreground: oklch(0.9474 0.0069 231);
-  --muted: oklch(0.3491 0.0061 247);
-  --muted-foreground: oklch(0.6348 0.0074 253);
-  --accent: oklch(0.7686 0.1647 68);
-  --accent-foreground: oklch(0.0988 0.0036 263);
-  --destructive: oklch(0.628 0.2577 27);
-  --border: oklch(0.2693 0.0051 244);
-  --input: oklch(0.2693 0.0051 244);
-  --ring: oklch(0.7686 0.1647 68);
-  --chart-1: oklch(0.7686 0.1647 68);
-  --chart-2: oklch(0.6348 0.0074 253);
-  --chart-3: oklch(0.4451 0.0062 250);
-  --chart-4: oklch(0.3491 0.0061 247);
-  --chart-5: oklch(0.2693 0.0051 244);
-  --sidebar: oklch(0.1529 0.0046 251);
-  --sidebar-foreground: oklch(0.9474 0.0069 231);
-  --sidebar-primary: oklch(0.7686 0.1647 68);
-  --sidebar-primary-foreground: oklch(0.0988 0.0036 263);
-  --sidebar-accent: oklch(0.2693 0.0051 244);
-  --sidebar-accent-foreground: oklch(0.9474 0.0069 231);
-  --sidebar-border: oklch(0.2693 0.0051 244);
-  --sidebar-ring: oklch(0.7686 0.1647 68);
-}
 
 @layer base {
   * {
