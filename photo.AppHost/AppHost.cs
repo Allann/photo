@@ -17,7 +17,7 @@ var keycloak = builder.AddKeycloak("keycloak", 8080)
 
 var keycloakHttp = keycloak.GetEndpoint("http");
 
-builder.AddProject<Projects.photo_Api>("api")
+var api = builder.AddProject<Projects.photo_Api>("api")
     .WithReference(postgres)
     .WithReference(keycloak)
     .WithReference(blobs)
@@ -35,5 +35,28 @@ builder.AddProject<Projects.photo_Api>("api")
     .WithSwagger()
     .WithReDoc()
     .WithScalar();
+
+// ─── Next.js web frontend ────────────────────────────────────────────────────
+// Aspire.Hosting.JavaScript runs `npm run dev` inside photo.Web/ and wires
+// environment variables so the Next.js app can reach the API and Keycloak.
+//
+// Hot reload: Next.js Fast Refresh handles frontend file changes automatically;
+// restarting the AppHost is only needed when orchestration changes (new services, etc.).
+//
+// AUTH_SECRET and AUTH_KEYCLOAK_SECRET must be set in user secrets or .env.local:
+//   photo.Web/.env.local  ←  copy from photo.Web/.env.local.example and fill in secrets
+//
+builder.AddNextJsApp("web", "../photo.Web", "dev")
+    .WithHttpEndpoint(port: 3000, name: "http")
+    .WithExternalHttpEndpoints()
+    .WithNpm()
+    .WithEnvironment("NEXT_PUBLIC_API_URL", api.GetEndpoint("http"))
+    .WithEnvironment("API_URL", api.GetEndpoint("http"))
+    .WithEnvironment("NEXT_PUBLIC_BLOB_URL", "http://127.0.0.1:10000/devstoreaccount1/photos")
+    .WithEnvironment("AUTH_KEYCLOAK_ID", "photo-web")
+    .WithEnvironment("AUTH_KEYCLOAK_ISSUER", ReferenceExpression.Create(
+        $"{keycloakHttp}/realms/photo"))
+    .WaitFor(api)
+    .WaitFor(keycloak);
 
 builder.Build().Run();
