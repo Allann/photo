@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using photo.Domain.Features.ImageIngest;
 using photo.Infrastructure.Data;
 using photo.Infrastructure.Features.Identity;
+using photo.Infrastructure.Features.ImageIngest;
 
 namespace photo.Infrastructure;
 
@@ -24,6 +26,9 @@ public static class DependencyInjection
 
         services.AddHttpClient<IKeycloakAdminService, KeycloakAdminService>();
         services.AddHttpClient<IKeycloakTokenService, KeycloakTokenService>();
+
+        services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
+        services.AddScoped<IImageIngestService, ImageIngestService>();
 
         return services;
     }
