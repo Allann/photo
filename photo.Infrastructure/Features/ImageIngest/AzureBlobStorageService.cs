@@ -1,0 +1,21 @@
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using photo.Domain.Features.Shared;
+
+namespace photo.Infrastructure.Features.ImageIngest;
+
+internal sealed class AzureBlobStorageService(BlobServiceClient blobServiceClient) : IBlobStorageService
+{
+    private const string ContainerName = "photos";
+
+    public async Task<BlobId> UploadAsync(Stream content, string blobName, string contentType, CancellationToken ct = default)
+    {
+        var container = blobServiceClient.GetBlobContainerClient(ContainerName);
+        await container.CreateIfNotExistsAsync(cancellationToken: ct);
+
+        var blob = container.GetBlobClient(blobName);
+        await blob.UploadAsync(content, new BlobHttpHeaders { ContentType = contentType }, cancellationToken: ct);
+
+        return new BlobId(blobName);
+    }
+}
