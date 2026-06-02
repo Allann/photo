@@ -6,6 +6,7 @@ interface Props {
   posts: Post[]
   getImageSrc: (post: Post) => string
   onAppreciate?: (postId: string) => void
+  onPhotoClick?: (post: Post) => void
   isLoading?: boolean
   emptyMessage?: string
 }
@@ -14,6 +15,7 @@ export function GalleryGrid({
   posts,
   getImageSrc,
   onAppreciate,
+  onPhotoClick,
   isLoading = false,
   emptyMessage = "No photos yet.",
 }: Props) {
@@ -45,6 +47,7 @@ export function GalleryGrid({
             post={post}
             imageSrc={getImageSrc(post)}
             onAppreciate={onAppreciate ? () => onAppreciate(post.id) : undefined}
+            onPhotoClick={onPhotoClick ? () => onPhotoClick(post) : undefined}
           />
         </div>
       ))}

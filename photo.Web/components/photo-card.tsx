@@ -9,12 +9,17 @@ interface Props {
   post: Post
   imageSrc: string
   onAppreciate?: () => void
+  onPhotoClick?: () => void
 }
 
-export function PhotoCard({ post, imageSrc, onAppreciate }: Props) {
+export function PhotoCard({ post, imageSrc, onAppreciate, onPhotoClick }: Props) {
   return (
     <div className="group relative bg-zinc-900 overflow-hidden">
-      <div className="relative overflow-hidden" style={{ aspectRatio: "4/3" }}>
+      <div
+        className="relative overflow-hidden cursor-pointer"
+        style={{ aspectRatio: "4/3" }}
+        onClick={onPhotoClick}
+      >
         <Image
           src={imageSrc}
           alt={`Photo by ${post.memberAlias}`}

@@ -36,6 +36,7 @@ export default function MemberGalleryPage() {
           getImageSrc={getPostImageSrc}
           isLoading={isLoading}
           emptyMessage="No photos in this gallery yet."
+          onPhotoClick={post => setSelected(post as GalleryPost)}
         />
       </div>
 

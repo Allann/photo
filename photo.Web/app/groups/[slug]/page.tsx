@@ -3,30 +3,11 @@ import { useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import Link from "next/link"
 import { usePosts } from "@/lib/api/posts"
-import { useAppreciation } from "@/lib/api/appreciation"
+import { apiPost } from "@/lib/api/client"
 import { GalleryGrid } from "@/components/gallery-grid"
 import { PublicHeader } from "@/components/layout/public-header"
 import { getImageSrc } from "@/lib/image"
 import type { Post } from "@/lib/types"
-
-function AppreciateWrapper({ post, groupSlug }: { post: Post; groupSlug: string }) {
-  const { data: session } = useSession()
-  const { mutate } = useAppreciation(post.id, ["posts", groupSlug])
-
-  return (
-    <button
-      onClick={() => {
-        if (!session?.accessToken) {
-          window.location.href = "/api/auth/signin"
-          return
-        }
-        mutate(session.accessToken)
-      }}
-      aria-label="Appreciate"
-      className="text-zinc-500 hover:text-amber-500 transition-colors"
-    />
-  )
-}
 
 export default function GroupPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -39,9 +20,15 @@ export default function GroupPage() {
     return getImageSrc(session ? post.masterId : post.thumbnailId)
   }
 
-  function handleAppreciate(postId: string) {
+  async function handleAppreciate(postId: string) {
     if (!session?.accessToken) {
       window.location.href = "/api/auth/signin"
+      return
+    }
+    try {
+      await apiPost<void>(`/posts/${postId}/appreciate`, {}, session.accessToken)
+    } catch {
+      // appreciation failure is non-critical — silently ignore
     }
   }
 
