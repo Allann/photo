@@ -18,7 +18,7 @@ export default async function UploadPage({
     const s = await auth()
     if (!s?.accessToken) return
 
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/posts`, {
+    const res = await fetch(`${process.env.API_URL}/posts`, {
       method: "POST",
       headers: { Authorization: `Bearer ${s.accessToken}` },
       body: form,
