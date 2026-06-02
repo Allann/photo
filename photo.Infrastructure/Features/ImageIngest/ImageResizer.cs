@@ -12,7 +12,7 @@ internal static class ImageResizer
         var targetSize = CalculateSize(source.Width, source.Height, maxLongestEdge);
 
         using var resized = source.Clone(ctx =>
-            ctx.Resize(targetSize.Width, targetSize.Height));
+            ctx.AutoOrient().Resize(targetSize.Width, targetSize.Height));
 
         resized.Save(output, new JpegEncoder { Quality = quality });
     }
@@ -24,6 +24,6 @@ internal static class ImageResizer
             return new Size(width, height);
 
         var scale = (double)maxLongestEdge / longest;
-        return new Size((int)(width * scale), (int)(height * scale));
+        return new Size((int)Math.Round(width * scale), (int)Math.Round(height * scale));
     }
 }

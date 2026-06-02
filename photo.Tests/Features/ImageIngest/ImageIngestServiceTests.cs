@@ -141,4 +141,34 @@ public class ImageIngestServiceTests
         using var thumbImage = Image.Load<Rgba32>(new MemoryStream(thumbBytes));
         Assert.True(Math.Max(thumbImage.Width, thumbImage.Height) <= 800);
     }
+
+    [Fact]
+    public async Task IngestAsync_ValidJpegWithGpsTags_PersistedBlobHasNoGpsTags()
+    {
+        var service = CreateService(out var blobStorage);
+
+        // Create a JPEG with GPS tags
+        using var jpegWithGps = new MemoryStream();
+        {
+            using var img = new Image<Rgba32>(200, 200);
+            var profile = new SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifProfile();
+            profile.SetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.GPSLatitude,
+                [new SixLabors.ImageSharp.Rational(48),
+                 new SixLabors.ImageSharp.Rational(0),
+                 new SixLabors.ImageSharp.Rational(0)]);
+            profile.SetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.GPSLatitudeRef, "N");
+            img.Metadata.ExifProfile = profile;
+            img.Save(jpegWithGps, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder());
+            jpegWithGps.Position = 0;
+        }
+
+        var result = await service.IngestAsync(jpegWithGps, OwnerId);
+
+        // Decode the persisted master blob bytes and check no GPS tags remain
+        var masterBytes = blobStorage.Uploads.First(u => u.Id.Value.EndsWith("-master.jpg")).Content;
+        using var masterImage = Image.Load<Rgba32>(new MemoryStream(masterBytes));
+        var profile2 = masterImage.Metadata.ExifProfile;
+        Assert.True(profile2 is null ||
+            !profile2.Values.Any(v => v.Tag.ToString().StartsWith("GPS", StringComparison.Ordinal)));
+    }
 }

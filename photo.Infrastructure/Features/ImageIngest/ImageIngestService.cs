@@ -26,6 +26,11 @@ internal sealed class ImageIngestService(IBlobStorageService blobStorage) : IIma
 
         using var image = ExifProcessor.LoadAndStripPrivacyTags(buffer);
 
+        // Guard against decompression bombs (max 50 MP for a 25 MB JPEG)
+        const int MaxPixels = 50_000_000;
+        if (image.Width * image.Height > MaxPixels)
+            throw new ImageValidationException($"Image dimensions exceed the maximum allowed size ({MaxPixels / 1_000_000} MP).");
+
         var imageId = Guid.NewGuid();
         var masterName = $"{owner.Id}/{imageId}-master.jpg";
         var thumbName = $"{owner.Id}/{imageId}-thumb.jpg";
