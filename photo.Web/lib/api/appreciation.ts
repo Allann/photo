@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiPost } from "./client"
 import type { Post } from "../types"
 
-export function useAppreciation(postId: string, queryKey: unknown[]) {
+export function useAppreciation(postId: string, queryKey: string[]) {
   const queryClient = useQueryClient()
 
   return useMutation({
