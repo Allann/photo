@@ -1,6 +1,7 @@
 using Keycloak.AuthServices.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
+using photo.Api;
 using photo.Api.Features.Auth;
 using photo.Api.Features.Health;
 using photo.Api.Features.Identity;
@@ -8,6 +9,7 @@ using photo.Api.Features.Members;
 using photo.Api.Features.Taxonomy;
 using photo.Infrastructure;
 using photo.Infrastructure.Data;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,17 @@ builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 builder.Services.AddAuthorization();
 
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Photo API";
+        document.Info.Contact = new() { Name = "JJ's Waste & Recycling", Email = "servicedesk@jjswaste.com.au" };
+        return Task.CompletedTask;
+    });
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -26,6 +39,17 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<PhotoDbContext>();
     await db.Database.MigrateAsync();
+
+    const string openApiDocument = "/openapi/v1.json";
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint(openApiDocument, "Photo API"));
+    app.UseReDoc(options => options.SpecUrl(openApiDocument));
+    app.MapScalarApiReference(options =>
+        options.WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient));
+
+    // The browser auto-launches the resource root; send it to the API reference UI
+    // instead of an unmapped 404 ("No webpage was found").
+    app.MapGet("/", () => Results.Redirect("/scalar/v1")).ExcludeFromDescription();
 }
 
 app.UseAuthentication();
