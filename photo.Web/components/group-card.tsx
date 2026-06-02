@@ -5,6 +5,18 @@ interface Props {
   group: Group
 }
 
+function statusBadge(status: Group["status"]) {
+  const base = "text-xs px-2 py-0.5 rounded-full shrink-0"
+  switch (status) {
+    case "Active":
+      return `${base} bg-zinc-800 text-zinc-300`
+    case "Dormant":
+      return `${base} border border-zinc-700 text-zinc-500`
+    case "Archived":
+      return `${base} text-zinc-600`
+  }
+}
+
 export function GroupCard({ group }: Props) {
   return (
     <Link
@@ -16,13 +28,7 @@ export function GroupCard({ group }: Props) {
           <h3 className="text-sm font-medium text-zinc-100">{group.name}</h3>
           <p className="text-xs text-zinc-500 mt-0.5">{group.taxonomyPath}</p>
         </div>
-        <span
-          className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
-            group.status === "Active"
-              ? "bg-zinc-800 text-zinc-300"
-              : "bg-zinc-950 text-zinc-600 border border-zinc-800"
-          }`}
-        >
+        <span className={statusBadge(group.status)}>
           {group.status}
         </span>
       </div>
