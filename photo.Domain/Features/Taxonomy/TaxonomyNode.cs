@@ -51,9 +51,15 @@ public class TaxonomyNode
         };
     }
 
-    public void Reparent(TaxonomyNodeId newParentId, TaxonomyPath newPath)
+    public void Reparent(TaxonomyNodeId newParentId, TaxonomyPath newPath, IReadOnlyCollection<TaxonomyNode>? descendants = null)
     {
+        var oldPath = Path;
         ParentId = newParentId;
         Path = newPath;
+
+        foreach (var descendant in descendants ?? [])
+        {
+            descendant.Path = descendant.Path.WithAncestorRenamed(oldPath, newPath);
+        }
     }
 }

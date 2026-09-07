@@ -86,6 +86,32 @@ public class TaxonomyNodeTests
     }
 
     [Fact]
+    public void Reparent_UpdatesDescendantPaths()
+    {
+        var originalParent = new TaxonomyNodeId(Guid.NewGuid());
+        var node = TaxonomyNode.CreateChild("SE Qld", new Slug("se-qld"), new TaxonomyPath("/aus/qld/se-qld"), originalParent, Creator, Now);
+        var descendant = TaxonomyNode.CreateChild("Ipswich", new Slug("ipswich"), new TaxonomyPath("/aus/qld/se-qld/ipswich"), node.Id, Creator, Now);
+
+        var oldPath = node.Path;
+        var newPath = new TaxonomyPath("/aus/nsw/se-qld");
+        node.Reparent(new TaxonomyNodeId(Guid.NewGuid()), newPath, [descendant]);
+
+        Assert.Equal("/aus/nsw/se-qld/ipswich", descendant.Path.Value);
+    }
+
+    [Fact]
+    public void Reparent_DoesNotChangeDescendantParentId()
+    {
+        var originalParent = new TaxonomyNodeId(Guid.NewGuid());
+        var node = TaxonomyNode.CreateChild("SE Qld", new Slug("se-qld"), new TaxonomyPath("/aus/qld/se-qld"), originalParent, Creator, Now);
+        var descendant = TaxonomyNode.CreateChild("Ipswich", new Slug("ipswich"), new TaxonomyPath("/aus/qld/se-qld/ipswich"), node.Id, Creator, Now);
+
+        node.Reparent(new TaxonomyNodeId(Guid.NewGuid()), new TaxonomyPath("/aus/nsw/se-qld"), [descendant]);
+
+        Assert.Equal(node.Id, descendant.ParentId);
+    }
+
+    [Fact]
     public void Reparent_DoesNotChangeNameOrSlug()
     {
         var parentId = new TaxonomyNodeId(Guid.NewGuid());

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using photo.Domain.Features.Identity;
+using photo.Api.Features.Shared;
 using photo.Domain.Features.Shared;
 using photo.Domain.Features.Taxonomy;
 using photo.Infrastructure.Data;
@@ -26,7 +26,7 @@ public static class TaxonomyEndpoints
         PhotoDbContext db,
         CancellationToken ct)
     {
-        var memberId = GetMemberIdFromClaims(context);
+        var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
         Slug slug;
@@ -122,11 +122,4 @@ public static class TaxonomyEndpoints
             node.ParentId?.Id,
             children ?? []);
 
-    private static MemberId? GetMemberIdFromClaims(HttpContext context)
-    {
-        var sub = context.User.FindFirst("sub")?.Value
-                  ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (sub is null || !Guid.TryParse(sub, out var guid)) return null;
-        return new MemberId(guid);
-    }
 }

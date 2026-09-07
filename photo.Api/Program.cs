@@ -61,6 +61,7 @@ app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapMemberEndpoints();
 app.MapTaxonomyEndpoints();
+app.MapReparentProposalEndpoints();
 
 app.Run();
 

@@ -65,7 +65,11 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public async Task AssignSiteAdminRoleAsync(Guid userId)
+    public Task AssignSiteAdminRoleAsync(Guid userId) => AssignRoleAsync(userId, "SiteAdmin");
+
+    public Task AssignGroupAdminRoleAsync(Guid userId) => AssignRoleAsync(userId, "GroupAdmin");
+
+    private async Task AssignRoleAsync(Guid userId, string roleName)
     {
         using var http = new HttpClient();
 
@@ -83,10 +87,10 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var tokenBody = await tokenResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         var adminToken = tokenBody.GetProperty("access_token").GetString()!;
 
-        // Fetch the SiteAdmin role definition
+        // Fetch the role definition
         using var roleReq = new HttpRequestMessage(
             HttpMethod.Get,
-            $"{_keycloakBaseUrl}admin/realms/{KeycloakRealmSetup.Realm}/roles/SiteAdmin");
+            $"{_keycloakBaseUrl}admin/realms/{KeycloakRealmSetup.Realm}/roles/{roleName}");
         roleReq.Headers.Authorization = new("Bearer", adminToken);
         var roleResp = await http.SendAsync(roleReq);
         roleResp.EnsureSuccessStatusCode();

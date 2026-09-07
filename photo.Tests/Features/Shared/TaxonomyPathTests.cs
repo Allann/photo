@@ -30,4 +30,26 @@ public class TaxonomyPathTests
     {
         Assert.Throws<ArgumentException>(() => new TaxonomyPath(value));
     }
+
+    [Fact]
+    public void WithAncestorRenamed_ReplacesOldPrefixWithNew()
+    {
+        var descendant = new TaxonomyPath("/aus/qld/se-qld/ipswich");
+
+        var renamed = descendant.WithAncestorRenamed(
+            new TaxonomyPath("/aus/qld/se-qld"),
+            new TaxonomyPath("/aus/nsw/se-qld"));
+
+        Assert.Equal("/aus/nsw/se-qld/ipswich", renamed.Value);
+    }
+
+    [Fact]
+    public void WithAncestorRenamed_PathNotUnderOldAncestor_Throws()
+    {
+        var unrelated = new TaxonomyPath("/aus/nsw/sydney");
+
+        Assert.Throws<ArgumentException>(() => unrelated.WithAncestorRenamed(
+            new TaxonomyPath("/aus/qld/se-qld"),
+            new TaxonomyPath("/aus/nsw/se-qld")));
+    }
 }

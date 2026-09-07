@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Api.Features.Auth;
+using photo.Api.Features.Shared;
 using photo.Domain.Features.Identity;
 using photo.Domain.Features.Shared;
 using photo.Infrastructure.Data;
@@ -24,7 +25,7 @@ public static class MemberEndpoints
         PhotoDbContext db,
         CancellationToken ct)
     {
-        var memberId = GetMemberIdFromClaims(context);
+        var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
@@ -39,7 +40,7 @@ public static class MemberEndpoints
         PhotoDbContext db,
         CancellationToken ct)
     {
-        var memberId = GetMemberIdFromClaims(context);
+        var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
         var user = await db.Set<ActiveMember>().FirstOrDefaultAsync(u => u.Id == memberId, ct);
@@ -60,7 +61,7 @@ public static class MemberEndpoints
         PhotoDbContext db,
         CancellationToken ct)
     {
-        var memberId = GetMemberIdFromClaims(context);
+        var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
         var affected = await db.Set<ActiveMember>()
@@ -71,13 +72,4 @@ public static class MemberEndpoints
         return affected == 0 ? Results.NotFound() : Results.Accepted();
     }
 
-    private static MemberId? GetMemberIdFromClaims(HttpContext context)
-    {
-        var sub = context.User.FindFirst("sub")?.Value
-                  ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (sub is null || !Guid.TryParse(sub, out var guid))
-            return null;
-
-        return new MemberId(guid);
-    }
 }
