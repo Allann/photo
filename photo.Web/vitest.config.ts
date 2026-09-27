@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
+    // Playwright owns e2e/; Vitest must not collect its *.spec.ts files.
+    exclude: ["**/node_modules/**", "e2e/**"],
   },
   resolve: {
     alias: {

@@ -58,5 +58,14 @@ The Keycloak `photo` realm — including the `photo-web` client and its dev secr
 ## Running tests
 
 ```bash
-npm test
+npm test                  # Vitest: components and hooks
+npm run test:e2e          # Playwright: browser journeys + visual contracts (builds, then `next start` on :3100)
+npm run test:e2e:ui       # Playwright UI mode
+npm run test:e2e:update   # intentionally regenerate screenshot baselines, then review them in the PR
 ```
+
+Browser tests follow [docs/ui-regression-testing.md](../docs/ui-regression-testing.md). The public specs in `e2e/` stub
+the `/backend`, `/img` and `/api/auth/session` boundaries with fixed data (`e2e/fixtures/`), so they need no API,
+database or Keycloak, and they run alongside an Aspire `next dev` server without clashing. Screenshot tests are tagged
+`@visual`; baselines are per platform, and CI skips `@visual` until Linux baselines are committed. Protected-page
+journeys (Studio share, posting, exhibiting) still need the test-only full-stack harness described in that doc.
