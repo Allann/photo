@@ -99,6 +99,7 @@ photo/
 | [docs/adr/0009-local-library-and-community-connection.md](docs/adr/0009-local-library-and-community-connection.md) | Local-first desktop library and optional hosted Community connection |
 | [docs/adr/0010-group-admins-must-be-paid-tier.md](docs/adr/0010-group-admins-must-be-paid-tier.md) | Group Admins must hold the Paid Tier; the role ends on lapse |
 | [docs/adr-0008-project-architecture.md](docs/adr-0008-project-architecture.md) | Modular monolith, vertical slices, no MediatR, EF Core 10, Testcontainers |
+| [docs/ui-regression-testing.md](docs/ui-regression-testing.md) | Playwright-based UI regression-test strategy and AI implementation instructions |
 
 ## Getting Started
 
