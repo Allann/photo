@@ -1,71 +1,95 @@
 "use client"
 import { useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useGallery } from "@/lib/api/gallery"
-import { GalleryGrid } from "@/components/gallery-grid"
 import { ExifDisplay } from "@/components/exif-display"
-import { PublicHeader } from "@/components/layout/public-header"
+import { SiteHeader } from "@/components/layout/site-header"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getImageSrc } from "@/lib/image"
-import type { GalleryPost, Post } from "@/lib/types"
+import type { GalleryWork } from "@/lib/types"
 
 export default function MemberGalleryPage() {
   const { memberId } = useParams<{ memberId: string }>()
-  const { data: session } = useSession()
-  const { data: posts = [], isLoading } = useGallery(memberId)
-  const [selected, setSelected] = useState<GalleryPost | null>(null)
+  const { data: session, status } = useSession()
+  // Wait for the session so signed-in Members are served full resolution from the first request.
+  const { data: gallery, isLoading } = useGallery(memberId, session?.accessToken, status !== "loading")
+  const [selected, setSelected] = useState<GalleryWork | null>(null)
 
-  const visible = session ? posts : posts.filter(p => p.ownerApproved)
+  useEffect(() => {
+    if (!selected) return
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null)
+    window.addEventListener("keydown", close)
+    return () => window.removeEventListener("keydown", close)
+  }, [selected])
 
-  function getPostImageSrc(post: Post) {
-    return getImageSrc(session ? post.masterId : post.thumbnailId)
-  }
+  const works = gallery?.works ?? []
 
   return (
     <div className="min-h-screen bg-zinc-950">
-      <PublicHeader />
+      <SiteHeader />
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-lg font-medium text-zinc-100">Gallery</h1>
-          <p className="text-sm text-zinc-500 mt-1">{visible.length} photos</p>
+          <h1 className="text-lg font-medium text-zinc-100">{gallery ? `${gallery.alias}’s Gallery` : "Gallery"}</h1>
+          <p className="text-sm text-zinc-500 mt-1">
+            {gallery ? `${gallery.exhibitedCount} ${gallery.exhibitedCount === 1 ? "Work" : "Works"}` : " "}
+          </p>
         </div>
 
-        <GalleryGrid
-          posts={visible}
-          getImageSrc={getPostImageSrc}
-          isLoading={isLoading}
-          emptyMessage="No photos in this gallery yet."
-          onPhotoClick={post => setSelected(post as GalleryPost)}
-        />
+        {isLoading || status === "loading" ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="w-full bg-zinc-900" style={{ aspectRatio: "4/3" }} />
+            ))}
+          </div>
+        ) : works.length === 0 ? (
+          <p className="text-sm text-zinc-500 py-24 text-center">No Works exhibited yet.</p>
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {works.map(work => (
+              <li key={work.workId}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(work)}
+                  aria-label={`Open Work ${work.position}`}
+                  className="relative block w-full overflow-hidden bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                  style={{ aspectRatio: "4/3" }}
+                >
+                  <Image
+                    src={getImageSrc(work.imageId)}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    unoptimized
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {selected && (
-        <div
-          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelected(null)}
-        >
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
           <div
-            className="bg-zinc-900 max-w-2xl w-full p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Exhibited Work"
+            className="bg-zinc-900 max-w-3xl w-full p-4 space-y-3"
             onClick={e => e.stopPropagation()}
           >
             <div className="relative w-full" style={{ aspectRatio: "4/3" }}>
-              <Image
-                src={getPostImageSrc(selected)}
-                alt={`Photo by ${selected.memberAlias}`}
-                fill
-                className="object-contain"
-                unoptimized
-              />
+              <Image src={getImageSrc(selected.imageId)} alt="" fill className="object-contain" unoptimized />
             </div>
-            {selected.exif && (
-              <div className="mt-3">
-                <ExifDisplay exif={selected.exif} />
-              </div>
-            )}
+            <ExifDisplay exif={selected.exif} />
             {selected.shootingContext && (
-              <p className="mt-2 text-sm text-zinc-400">{selected.shootingContext}</p>
+              <p className="text-sm text-zinc-400 whitespace-pre-line">{selected.shootingContext}</p>
             )}
+            <button type="button" onClick={() => setSelected(null)} className="text-xs text-zinc-500 hover:text-zinc-300">
+              Close
+            </button>
           </div>
         </div>
       )}

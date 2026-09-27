@@ -75,3 +75,34 @@ export async function deletePost(postId: string): Promise<ActionResult> {
   revalidatePath("/studio")
   return { ok: true, value: undefined }
 }
+
+/** Exhibits (or un-Exhibits) a Work in the Member Gallery. Free Tier Members may Exhibit up to 10 Works. */
+export async function setExhibited(workId: string, exhibited: boolean): Promise<ActionResult> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/works/${workId}/exhibited`, {
+    method: exhibited ? "PUT" : "DELETE",
+    headers,
+  })
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: undefined }
+}
+
+/** Sets the gallery order; workIds must list every Exhibited Work once. */
+export async function reorderGallery(workIds: string[]): Promise<ActionResult> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/members/me/gallery/order`, {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ workIds }),
+  })
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: undefined }
+}

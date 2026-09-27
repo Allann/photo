@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Domain.Features.Identity;
 using photo.Domain.Features.Shared;
+using photo.Domain.Features.Works;
 using photo.Infrastructure.Data;
 using photo.Infrastructure.Features.Identity;
 
@@ -73,5 +74,6 @@ public static class AuthEndpoints
         new(user.Id.Id, user.Email, user.DisplayName.Value, user.EditingSoftwarePreference,
             user.Tier.Name,
             (user.Tier as PaidTier)?.Since.Value,
-            (user.Tier as FreeTier)?.PaidTierEndedAt?.Value);
+            (user.Tier as FreeTier)?.PaidTierEndedAt?.Value,
+            ExhibitLimit.For(user.Tier));
 }

@@ -3,28 +3,28 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createElement, type ReactNode } from "react"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { useGallery } from "@/lib/api/gallery"
-import type { GalleryPost } from "@/lib/types"
+import type { Gallery } from "@/lib/types"
 
-const mockPosts: GalleryPost[] = [
-  {
-    id: "p1",
-    memberId: "m1",
-    memberAlias: "shutterbug",
-    groupId: "g1",
-    workId: "w1",
-    versionId: "v1",
-    versionNumber: 1,
-    groupName: "Brisbane Street",
-    masterId: "m1/abc-master.jpg",
-    thumbnailId: "m1/abc-thumb.jpg",
-    shootingContext: "Golden hour",
-    critiqueRequested: false,
-    ownerApproved: true,
-    appreciationCount: 4,
-    exif: null,
-    postedAt: "2026-06-01T10:00:00Z",
-  },
-]
+const mockGallery: Gallery = {
+  memberId: "m1",
+  alias: "shutterbug",
+  exhibitedCount: 1,
+  page: 1,
+  pageSize: 100,
+  works: [
+    {
+      workId: "w1",
+      position: 1,
+      versionId: "v1",
+      versionNumber: 1,
+      thumbnailId: "m1/abc-thumb.jpg",
+      imageId: "m1/abc-thumb.jpg",
+      exif: { shutterSpeed: "1/250", aperture: "5.6", iso: 400, focalLength: "400", make: "Canon", model: "EOS R5", dateShot: null },
+      shootingContext: "Golden hour",
+      exhibitedAt: "2026-06-01T10:00:00Z",
+    },
+  ],
+}
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -38,16 +38,36 @@ beforeEach(() => {
 describe("useGallery", () => {
   it("fetches GET /members/{memberId}/gallery", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify(mockPosts), { status: 200 })
+      new Response(JSON.stringify(mockGallery), { status: 200 })
     )
 
     const { result } = renderHook(() => useGallery("m1"), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual(mockPosts)
+    expect(result.current.data).toEqual(mockGallery)
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("/members/m1/gallery"),
-      expect.any(Object)
+      expect.objectContaining({ headers: {} })
     )
+  })
+
+  it("sends the Member's token so signed-in viewers get full resolution", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(mockGallery), { status: 200 })
+    )
+
+    const { result } = renderHook(() => useGallery("m1", "tok"), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ headers: { Authorization: "Bearer tok" } })
+    )
+  })
+
+  it("waits until enabled (the session has resolved)", () => {
+    const { result } = renderHook(() => useGallery("m1", undefined, false), { wrapper })
+    expect(result.current.fetchStatus).toBe("idle")
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

@@ -26,6 +26,25 @@ The app is available at `http://localhost:3000`.
 
 The Keycloak `photo` realm — including the `photo-web` client and its dev secret — is seeded automatically on startup from `photo.AppHost/Realms/photo-realm.json`, so no manual realm setup is needed. `AUTH_KEYCLOAK_SECRET` must match the `photo-web` client secret in that file.
 
+## How the web reaches the API
+
+- **Browser → API** goes through the same-origin `/backend/*` rewrite in `next.config.ts` (target: `API_URL`), so the API needs no CORS policy.
+- **Server Components and Server Actions** call `API_URL` directly with the signed-in Member's token (`lib/api/server.ts`, `lib/actions/`).
+- **Images** load from `/img/{blobId}`, a route handler that forwards the Member's token to the API's `GET /images/{blobId}`. The API chooses what a caller may see (guests: Thumbnails of Owner Approved Posts or Exhibited Works only).
+- **Accounts** are created through the API (`POST /auth/register`, e.g. from Scalar); Keycloak self-registration is disabled. Sign in via `/api/auth/signin`. The Site Admin grants the Paid Tier with `PUT /admin/members/{id}/paid-tier`.
+
+## Main pages
+
+| Route | What it is |
+|---|---|
+| `/` | Taxonomy browser and Groups |
+| `/groups/{id}` | Group feed; join / leave |
+| `/studio` | Private Studio: your Works, Exhibit toggle and Free Tier counter, gallery order, Post to a Group |
+| `/studio/share` | Share a JPG as a new Work, optionally Posting it straight away |
+| `/post/{id}` | A Post with its Version's EXIF and the Work's Shooting Context |
+| `/gallery/{memberId}` | Public Member Gallery of Exhibited Works |
+| `/account` | Your tier |
+
 ## Tech stack
 
 | Concern | Choice |

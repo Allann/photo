@@ -15,6 +15,9 @@ public sealed class Work
     public ShootingContext? ShootingContext { get; private set; }
     public UtcTimestamp CreatedAt { get; private set; } = null!;
 
+    /// <summary>Null while the Work appears only to its owner.</summary>
+    public Exhibit? Exhibit { get; private set; }
+
     private readonly List<WorkVersion> _versions = [];
     public IReadOnlyList<WorkVersion> Versions => _versions.OrderBy(v => v.Number).ToList();
     public WorkVersion CurrentVersion => _versions.MaxBy(v => v.Number)!;
@@ -46,4 +49,14 @@ public sealed class Work
     public bool IsOwnedBy(MemberId member) => OwnerId == member;
 
     public void UpdateShootingContext(ShootingContext? shootingContext) => ShootingContext = shootingContext;
+
+    /// <summary>Exhibits the Work at the given gallery position. Already Exhibited Works keep their place.</summary>
+    public void ExhibitAt(int position, UtcTimestamp now) => Exhibit ??= new Exhibit(position, now);
+
+    public void Unexhibit() => Exhibit = null;
+
+    public void MoveInGallery(int position) =>
+        Exhibit = Exhibit is null
+            ? throw new InvalidOperationException("Only an Exhibited Work has a gallery position.")
+            : Exhibit with { Position = position };
 }

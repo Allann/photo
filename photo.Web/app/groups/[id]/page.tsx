@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePosts } from "@/lib/api/posts"
 import { useGroup, useMembership } from "@/lib/api/groups"
 import { GalleryGrid } from "@/components/gallery-grid"
+import { SiteHeader } from "@/components/layout/site-header"
 import { getImageSrc } from "@/lib/image"
 import type { Post } from "@/lib/types"
 
@@ -23,18 +24,7 @@ export default function GroupPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950">
-      <header className="border-b border-zinc-800 bg-zinc-950">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link href={session ? "/dashboard" : "/"} className="text-sm font-semibold tracking-widest uppercase text-zinc-100">
-            TALOVYN
-          </Link>
-          {!session && (
-            <Link href="/api/auth/signin" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
-              Sign in
-            </Link>
-          )}
-        </div>
-      </header>
+      <SiteHeader />
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
           <div>

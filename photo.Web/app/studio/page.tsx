@@ -5,7 +5,9 @@ import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { WorkCard } from "@/components/work-card"
 import { PostWorkPanel } from "@/components/post-work-panel"
-import type { Group, Work } from "@/lib/types"
+import { ExhibitToggle } from "@/components/exhibit-toggle"
+import { GalleryOrder } from "@/components/gallery-order"
+import type { Group, MemberProfile, Work } from "@/lib/types"
 
 // The Studio is private: only the signed-in owner's Works are ever listed here.
 export default async function StudioPage() {
@@ -15,6 +17,10 @@ export default async function StudioPage() {
   const works = await serverApi<Work[]>("/works/mine")
   if (!works) redirect("/api/auth/signin")
   const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
+  const me = await serverApi<MemberProfile>("/members/me")
+  const exhibited = works.filter(w => w.exhibited)
+  const limit = me?.exhibitLimit ?? null
+  const limitReached = limit !== null && exhibited.length >= limit
 
   return (
     <div className="min-h-screen bg-zinc-950">
@@ -26,11 +32,23 @@ export default async function StudioPage() {
             <p className="text-sm text-zinc-500 mt-1">
               {works.length} {works.length === 1 ? "Work" : "Works"} · only you can see this page
             </p>
+            {limit !== null && (
+              <p data-testid="exhibit-counter" className="text-sm text-zinc-400 mt-1">
+                {exhibited.length} of {limit} Exhibits used
+              </p>
+            )}
+            {me && (
+              <Link href={`/gallery/${me.id}`} className="text-xs text-zinc-500 hover:text-zinc-300">
+                View your Member Gallery →
+              </Link>
+            )}
           </div>
           <Link href="/studio/share" className="text-sm text-amber-500 hover:text-amber-400 transition-colors">
             + Share a photo
           </Link>
         </div>
+
+        <GalleryOrder works={exhibited} />
 
         {works.length === 0 ? (
           <p className="text-sm text-zinc-500 py-24 text-center">
@@ -40,6 +58,7 @@ export default async function StudioPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {works.map(work => (
               <WorkCard key={work.id} work={work}>
+                <ExhibitToggle work={work} limitReached={limitReached} />
                 <PostWorkPanel work={work} groups={groups} />
               </WorkCard>
             ))}

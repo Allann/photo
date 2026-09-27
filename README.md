@@ -72,7 +72,8 @@ photo/
 │       ├── Identity/           # Members, roles, account lifecycle
 │       ├── Taxonomy/           # Node hierarchy, feed roll-up, reparent proposals
 │       ├── Groups/             # Group lifecycle and membership
-│       ├── Posts/              # Photo posts, EXIF metadata, moderation flags
+│       ├── Works/              # Works, Versions, Shooting Context, the private Studio
+│       ├── Posts/              # A Version of a Work posted to a Group, EXIF metadata, moderation flags
 │       ├── ImageIngest/        # Upload validation, EXIF stripping, Master/Thumbnail storage
 │       ├── ImageServing/       # Quality tiers, watermarking, access control
 │       ├── Critique/           # Appreciation, structured critique, AI critique (post-launch)

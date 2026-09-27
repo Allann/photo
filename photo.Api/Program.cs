@@ -7,6 +7,7 @@ using photo.Api.Features.Groups;
 using photo.Api.Features.Health;
 using photo.Api.Features.Identity;
 using photo.Api.Features.ImageServing;
+using photo.Api.Features.MemberGallery;
 using photo.Api.Features.Members;
 using photo.Api.Features.Posts;
 using photo.Api.Features.Taxonomy;
@@ -70,6 +71,7 @@ app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
+app.MapGalleryEndpoints();
 app.MapImageEndpoints();
 
 app.Run();

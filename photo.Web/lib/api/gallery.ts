@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { apiGet } from "./client"
-import type { GalleryPost } from "../types"
+import type { Gallery } from "../types"
 
-export function useGallery(memberId: string) {
+/** A Member Gallery page. With a token the API returns full-resolution image ids. */
+export function useGallery(memberId: string, accessToken?: string, enabled = true) {
   return useQuery({
-    queryKey: ["gallery", memberId],
-    queryFn: () => apiGet<GalleryPost[]>(`/members/${memberId}/gallery`),
-    enabled: !!memberId,
+    queryKey: ["gallery", memberId, !!accessToken],
+    queryFn: () => apiGet<Gallery>(`/members/${memberId}/gallery?pageSize=100`, accessToken),
+    enabled: !!memberId && enabled,
   })
 }

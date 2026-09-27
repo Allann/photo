@@ -6,6 +6,8 @@ export interface MemberProfile {
   tier: "Free" | "Paid"
   paidTierSince: string | null
   paidTierEndedAt: string | null
+  /** Null means unlimited (Paid Tier). */
+  exhibitLimit: number | null
 }
 
 export interface TaxonomyNode {
@@ -52,6 +54,7 @@ export interface Work {
   ownerId: string
   shootingContext: string | null
   exhibited: boolean
+  galleryPosition: number | null
   postCount: number
   currentVersion: Version
   versions: Version[]
@@ -77,6 +80,24 @@ export interface Post {
   postedAt: string
 }
 
-export interface GalleryPost extends Post {
-  groupName: string
+/** An Exhibited Work at its current Version. imageId is the Master for signed-in Members, the Thumbnail for guests. */
+export interface GalleryWork {
+  workId: string
+  position: number
+  versionId: string
+  versionNumber: number
+  thumbnailId: string
+  imageId: string
+  exif: ExifData
+  shootingContext: string | null
+  exhibitedAt: string
+}
+
+export interface Gallery {
+  memberId: string
+  alias: string
+  exhibitedCount: number
+  page: number
+  pageSize: number
+  works: GalleryWork[]
 }

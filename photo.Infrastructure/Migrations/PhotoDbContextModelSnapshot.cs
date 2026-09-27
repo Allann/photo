@@ -674,6 +674,29 @@ namespace photo.Infrastructure.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.OwnsOne("photo.Domain.Features.Works.Exhibit", "Exhibit", b1 =>
+                        {
+                            b1.Property<Guid>("WorkId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("gallery_position");
+
+                            b1.Property<DateTime>("Since")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("exhibited_at");
+
+                            b1.HasKey("WorkId");
+
+                            b1.ToTable("work");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkId");
+                        });
+
+                    b.Navigation("Exhibit");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Works.WorkVersion", b =>

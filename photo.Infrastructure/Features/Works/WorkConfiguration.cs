@@ -32,6 +32,15 @@ internal sealed class WorkConfiguration : IEntityTypeConfiguration<Work>
             .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw))
             .IsRequired();
 
+        builder.OwnsOne(w => w.Exhibit, exhibit =>
+        {
+            exhibit.Property(e => e.Position).HasColumnName("gallery_position");
+            exhibit.Property(e => e.Since)
+                .HasColumnName("exhibited_at")
+                .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw));
+        });
+        builder.Navigation(w => w.Exhibit).IsRequired(false);
+
         builder.Ignore(w => w.Versions);
         builder.Ignore(w => w.CurrentVersion);
 

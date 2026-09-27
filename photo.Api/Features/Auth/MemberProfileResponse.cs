@@ -7,5 +7,6 @@ public sealed record MemberProfileResponse(
     string? EditingSoftwarePreference,
     string Tier,
     DateTime? PaidTierSince,
-    DateTime? PaidTierEndedAt
+    DateTime? PaidTierEndedAt,
+    int? ExhibitLimit
 );
