@@ -11,7 +11,7 @@ export async function AuthHeader() {
         <Link href="/dashboard" className="text-sm font-semibold tracking-widest uppercase text-zinc-100">
           TALOVYN
         </Link>
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="flex items-center gap-4 sm:gap-6 overflow-x-auto">
           <Link href="/dashboard" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
             Feed
           </Link>

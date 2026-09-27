@@ -3,7 +3,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { serverApi } from "@/lib/api/server"
-import { AuthHeader } from "@/components/layout/auth-header"
 import { PublicHeader } from "@/components/layout/public-header"
 import { ExifDisplay } from "@/components/exif-display"
 import { DeletePostButton } from "@/components/delete-post-button"
@@ -21,7 +20,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="min-h-screen bg-zinc-950">
-      {session ? <AuthHeader /> : <PublicHeader />}
+      <PublicHeader />
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
         <div className="relative w-full bg-zinc-900" style={{ aspectRatio: "3/2" }}>
           <Image

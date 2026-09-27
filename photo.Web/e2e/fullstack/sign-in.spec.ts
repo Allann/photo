@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test"
 
 /**
  * Full-stack: real Keycloak, NextAuth, API and database. Runs against an already running AppHost
@@ -14,30 +14,72 @@ const hosts = (process.env.E2E_WEB_HOSTS ?? "http://localhost:3000,http://web-ph
   .filter(Boolean)
 const registerVia = process.env.E2E_REGISTER_URL ?? "http://localhost:3000"
 
+async function newMember(request: APIRequestContext) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const member = { email: `e2e-${id}@example.com`, alias: `E2E${id}`, password: "P@ssword1!" }
+  // Keycloak self-registration is off; Members are created through the API (via the web's /backend rewrite).
+  // Node cannot resolve *.localhost names (Chromium can), so registration always goes via localhost.
+  const registered = await request.post(`${registerVia}/backend/auth/register`, { data: member })
+  expect(registered.status(), await registered.text()).toBe(201)
+  return member
+}
+
+async function keycloakLogin(page: Page, member: { email: string; password: string }) {
+  await page.locator("#username").fill(member.email)
+  await page.locator("#password").fill(member.password)
+  await page.locator("#kc-login").click()
+}
+
+/** What a signed-in Member must see in the header on any page. */
+async function expectSignedInHeader(page: Page) {
+  const banner = page.getByRole("banner")
+  await expect(banner.getByRole("link", { name: "Studio" })).toBeVisible()
+  await expect(banner.getByRole("link", { name: "Account" })).toBeVisible()
+  await expect(banner.getByRole("button", { name: "Sign out" })).toBeVisible()
+  await expect(banner.getByText("Sign in", { exact: true })).toHaveCount(0)
+}
+
 for (const host of hosts) {
-  test(`a Member signs in through Keycloak starting from ${host}`, async ({ page, request }) => {
-    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-    const email = `e2e-${id}@example.com`
-    const password = "P@ssword1!"
+  test.describe(`from ${host}`, () => {
+    test("the home page Sign in button signs the Member in and the header shows it", async ({ page, request }) => {
+      const member = await newMember(request)
 
-    // Keycloak self-registration is off; Members are created through the API (via the web's /backend rewrite).
-    // Node cannot resolve *.localhost names (Chromium can), so registration always goes via localhost.
-    const registered = await request.post(`${registerVia}/backend/auth/register`, {
-      data: { email, alias: `E2E${id}`, password },
+      await page.goto(`${host}/`)
+      await page.getByRole("banner").getByRole("button", { name: "Sign in" }).click()
+      await keycloakLogin(page, member)
+
+      await expect(page).toHaveURL(`${host}/`)
+      await expectSignedInHeader(page)
+
+      // The session is real: a protected page renders instead of bouncing to sign-in.
+      await page.getByRole("banner").getByRole("link", { name: "Account" }).click()
+      await expect(page).toHaveURL(`${host}/account`)
+      await expect(page.getByTestId("member-tier")).toContainText("Free Tier")
     })
-    expect(registered.status(), await registered.text()).toBe(201)
 
-    await page.goto(`${host}/studio`)
-    await page.getByRole("button", { name: /keycloak/i }).click()
-    await page.locator("#username").fill(email)
-    await page.locator("#password").fill(password)
-    await page.locator("#kc-login").click()
+    test("opening a protected page signs in and returns there", async ({ page, request }) => {
+      const member = await newMember(request)
 
-    await expect(page).toHaveURL(`${host}/studio`)
-    await expect(page.getByRole("heading", { name: "Studio" })).toBeVisible()
-    await expect(page.getByText("Server error")).toHaveCount(0)
+      await page.goto(`${host}/studio`)
+      await page.getByRole("button", { name: /keycloak/i }).click()
+      await keycloakLogin(page, member)
 
-    await page.goto(`${host}/account`)
-    await expect(page.getByTestId("member-tier")).toContainText("Free Tier")
+      await expect(page).toHaveURL(`${host}/studio`)
+      await expect(page.getByRole("heading", { name: "Studio" })).toBeVisible()
+      await expectSignedInHeader(page)
+    })
+
+    test("the signed-in header persists on public pages", async ({ page, request }) => {
+      const member = await newMember(request)
+      await page.goto(`${host}/studio`)
+      await page.getByRole("button", { name: /keycloak/i }).click()
+      await keycloakLogin(page, member)
+      await expect(page).toHaveURL(`${host}/studio`)
+
+      for (const path of ["/", "/dashboard"]) {
+        await page.goto(`${host}${path}`)
+        await expectSignedInHeader(page)
+      }
+    })
   })
 }
