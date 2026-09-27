@@ -1,3 +1,13 @@
+export interface MemberProfile {
+  id: string
+  email: string
+  alias: string
+  editingSoftwarePreference: string | null
+  tier: "Free" | "Paid"
+  paidTierSince: string | null
+  paidTierEndedAt: string | null
+}
+
 export interface TaxonomyNode {
   id: string
   name: string

@@ -70,5 +70,8 @@ public static class AuthEndpoints
     }
 
     internal static MemberProfileResponse ToResponse(AppUser user) =>
-        new(user.Id.Id, user.Email, user.DisplayName.Value, user.EditingSoftwarePreference);
+        new(user.Id.Id, user.Email, user.DisplayName.Value, user.EditingSoftwarePreference,
+            user.Tier.Name,
+            (user.Tier as PaidTier)?.Since.Value,
+            (user.Tier as FreeTier)?.PaidTierEndedAt?.Value);
 }

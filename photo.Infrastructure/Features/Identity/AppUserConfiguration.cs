@@ -36,6 +36,15 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
             .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw))
             .IsRequired();
 
+        builder.Ignore(u => u.Tier);
+        builder.Ignore(u => u.IsPaidTier);
+
+        builder.Property<DateTime?>("_paidTierSince")
+            .HasColumnName("paid_tier_since");
+
+        builder.Property<DateTime?>("_paidTierEndedAt")
+            .HasColumnName("paid_tier_ended_at");
+
         builder.HasDiscriminator<string>("account_status")
             .HasValue<ActiveMember>("Active")
             .HasValue<MemberPendingDeletion>("PendingDeletion");

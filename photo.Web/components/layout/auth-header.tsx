@@ -26,6 +26,9 @@ export async function AuthHeader() {
               My Gallery
             </Link>
           )}
+          <Link href="/account" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
+            Account
+          </Link>
         </nav>
         <form
           action={async () => {

@@ -22,6 +22,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.accessToken) {
         session.accessToken = token.accessToken
       }
+      // Keycloak's subject is the Member id; pages link to /gallery/{id} with it.
+      if (token.sub) {
+        session.user.id = token.sub
+      }
       return session
     },
   },

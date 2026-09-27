@@ -128,6 +128,14 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<DateTime?>("_paidTierEndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_tier_ended_at");
+
+                    b.Property<DateTime?>("_paidTierSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_tier_since");
+
                     b.Property<string>("account_status")
                         .IsRequired()
                         .HasMaxLength(20)
