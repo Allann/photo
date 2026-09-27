@@ -70,7 +70,6 @@ builder.AddNextJsApp("web", "../photo.Web", "dev")
     .WithHttpEndpoint(port: 3000, name: "http")
     .WithExternalHttpEndpoints()
     .WithNpm()
-    .WithEnvironment("NEXT_PUBLIC_API_URL", api.GetEndpoint("http"))
     .WithEnvironment("API_URL", api.GetEndpoint("http"))
     .WithEnvironment("AUTH_KEYCLOAK_ID", "photo-web")
     .WithEnvironment("AUTH_KEYCLOAK_ISSUER", ReferenceExpression.Create(

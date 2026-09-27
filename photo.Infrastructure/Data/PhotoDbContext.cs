@@ -13,6 +13,7 @@ public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContex
     public DbSet<ReparentProposal> ReparentProposals => Set<ReparentProposal>();
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<GroupTaxonomy> GroupTaxonomies => Set<GroupTaxonomy>();
+    public DbSet<GroupMembership> GroupMemberships => Set<GroupMembership>();
     public DbSet<Work> Works => Set<Work>();
     public DbSet<WorkVersion> WorkVersions => Set<WorkVersion>();
 

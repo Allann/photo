@@ -20,7 +20,7 @@ export function useTaxonomyNode(slug: string) {
 export function useGroups(taxonomyNodeId: string) {
   return useQuery({
     queryKey: ["groups", taxonomyNodeId],
-    queryFn: () => apiGet<Group[]>(`/taxonomy/${taxonomyNodeId}/groups`),
+    queryFn: () => apiGet<Group[]>(`/groups?taxonomyNodeId=${taxonomyNodeId}`),
     enabled: !!taxonomyNodeId,
   })
 }

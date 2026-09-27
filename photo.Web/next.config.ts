@@ -7,6 +7,15 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "26mb",
     },
   },
+  // Browser-side API calls go through the web origin, so the API needs no CORS policy.
+  async rewrites() {
+    return [
+      {
+        source: "/backend/:path*",
+        destination: `${process.env.API_URL ?? "http://localhost:5000"}/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -1,0 +1,120 @@
+using System.Net;
+using System.Net.Http.Json;
+using photo.Api.Features.Groups;
+using Microsoft.EntityFrameworkCore;
+using photo.Tests.Fixtures;
+using Xunit;
+
+namespace photo.Tests.Features.Groups;
+
+[Collection(PhotoApiCollection.Name)]
+public class GroupEndpointTests(PhotoApiFactory factory)
+{
+    [Fact]
+    public async Task SiteAdmin_CreatesGroupLinkedToTaxonomyNodes()
+    {
+        var admin = (await factory.SiteAdminAsync()).Client(factory);
+        var geo = await admin.CreateNodeAsync();
+        var subject = await admin.CreateNodeAsync();
+
+        var response = await admin.PostAsJsonAsync("/admin/groups",
+            new CreateGroupRequest("Ipswich Bird Photographers", [geo.Id, subject.Id], null));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var group = (await response.Content.ReadFromJsonAsync<GroupResponse>())!;
+        Assert.Equal("Active", group.Status);
+        Assert.Equal(0, group.MemberCount);
+        Assert.Equivalent(new[] { geo.Id, subject.Id }, group.TaxonomyNodeIds);
+    }
+
+    [Fact]
+    public async Task Member_CannotCreateGroup()
+    {
+        var member = (await factory.MemberAsync()).Client(factory);
+
+        var response = await member.PostAsJsonAsync("/admin/groups", new CreateGroupRequest("Nope", [Guid.NewGuid()], null));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateGroup_UnknownNode_Returns400()
+    {
+        var admin = (await factory.SiteAdminAsync()).Client(factory);
+
+        var response = await admin.PostAsJsonAsync("/admin/groups", new CreateGroupRequest("Ghost", [Guid.NewGuid()], null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Member_JoinsAndLeaves_MemberCountAndListFollow()
+    {
+        var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var member = await factory.MemberAsync();
+        var client = member.Client(factory);
+
+        await client.JoinAsync(group.Id);
+
+        var joined = await client.GetFromJsonAsync<GroupResponse>($"/groups/{group.Id}");
+        Assert.Equal(1, joined!.MemberCount);
+        Assert.True(joined.IsMember);
+        var members = await client.GetFromJsonAsync<List<GroupMemberResponse>>($"/groups/{group.Id}/members");
+        Assert.Contains(members!, m => m.Id == member.Id && m.Alias == member.Alias);
+        var mine = await client.GetFromJsonAsync<List<GroupResponse>>("/members/me/groups");
+        Assert.Contains(mine!, g => g.Id == group.Id);
+
+        var leave = await client.DeleteAsync($"/groups/{group.Id}/memberships/me");
+
+        Assert.Equal(HttpStatusCode.NoContent, leave.StatusCode);
+        var left = await client.GetFromJsonAsync<GroupResponse>($"/groups/{group.Id}");
+        Assert.Equal(0, left!.MemberCount);
+        Assert.False(left.IsMember);
+    }
+
+    [Fact]
+    public async Task Join_Twice_CountsOnce()
+    {
+        var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var client = (await factory.MemberAsync()).Client(factory);
+
+        await client.JoinAsync(group.Id);
+        await client.JoinAsync(group.Id);
+
+        Assert.Equal(1, (await client.GetFromJsonAsync<GroupResponse>($"/groups/{group.Id}"))!.MemberCount);
+    }
+
+    [Fact]
+    public async Task Guest_CanBrowseButNotJoin()
+    {
+        var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var guest = factory.CreateClient();
+
+        var browse = await guest.GetFromJsonAsync<List<GroupResponse>>($"/groups?taxonomyNodeId={group.TaxonomyNodeIds[0]}");
+        var join = await guest.PostAsync($"/groups/{group.Id}/memberships", null);
+        var members = await guest.GetAsync($"/groups/{group.Id}/members");
+
+        Assert.Contains(browse!, g => g.Id == group.Id && !g.IsMember);
+        Assert.Equal(HttpStatusCode.Unauthorized, join.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, members.StatusCode);
+    }
+
+    [Fact]
+    public async Task Browse_ReturnsOnlyActiveGroupsByDefault()
+    {
+        var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        await using (var db = factory.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE photo_group SET status_code = 'dormant', dormant_since = CURRENT_DATE WHERE id = {group.Id}");
+        }
+        var guest = factory.CreateClient();
+        var nodeFilter = $"taxonomyNodeId={group.TaxonomyNodeIds[0]}";
+
+        var active = await guest.GetFromJsonAsync<List<GroupResponse>>($"/groups?{nodeFilter}");
+        var all = await guest.GetFromJsonAsync<List<GroupResponse>>($"/groups?{nodeFilter}&includeInactive=true");
+
+        Assert.DoesNotContain(active!, g => g.Id == group.Id);
+        Assert.Contains(all!, g => g.Id == group.Id && g.Status == "Dormant");
+    }
+}

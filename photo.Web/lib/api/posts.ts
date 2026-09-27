@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { apiGet } from "./client"
 import type { Post } from "../types"
 
-export function usePosts(groupSlug: string) {
+/** Posts in a Group. Guests receive Owner Approved Posts only. */
+export function usePosts(groupId: string, accessToken?: string, enabled = true) {
   return useQuery({
-    queryKey: ["posts", groupSlug],
-    queryFn: () => apiGet<Post[]>(`/groups/${groupSlug}/posts`),
-    enabled: !!groupSlug,
+    queryKey: ["posts", groupId, !!accessToken],
+    queryFn: () => apiGet<Post[]>(`/groups/${groupId}/posts`, accessToken),
+    enabled: !!groupId && enabled,
   })
 }
 

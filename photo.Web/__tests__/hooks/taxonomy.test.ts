@@ -28,11 +28,12 @@ const mockNodes: TaxonomyNode[] = [
 const mockGroups: Group[] = [
   {
     id: "g1",
-    slug: "brisbane-street",
     name: "Brisbane Street",
     status: "Active",
     memberCount: 12,
-    taxonomyPath: "Australia / Queensland",
+    taxonomyPath: "Australia · Queensland",
+    taxonomyNodeIds: ["2"],
+    isMember: false,
   },
 ]
 
@@ -63,7 +64,7 @@ describe("useTaxonomyTree", () => {
 })
 
 describe("useGroups", () => {
-  it("fetches GET /taxonomy/{nodeId}/groups when nodeId is provided", async () => {
+  it("fetches GET /groups?taxonomyNodeId={nodeId} when nodeId is provided", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify(mockGroups), { status: 200 })
     )
@@ -73,7 +74,7 @@ describe("useGroups", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual(mockGroups)
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/taxonomy/1/groups"),
+      expect.stringContaining("/groups?taxonomyNodeId=1"),
       expect.any(Object)
     )
   })

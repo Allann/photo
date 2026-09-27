@@ -20,7 +20,7 @@ function statusBadge(status: Group["status"]) {
 export function GroupCard({ group }: Props) {
   return (
     <Link
-      href={`/groups/${group.slug}`}
+      href={`/groups/${group.id}`}
       className="block p-4 bg-zinc-900 border border-zinc-800 hover:border-zinc-600 transition-colors"
     >
       <div className="flex items-start justify-between gap-2">

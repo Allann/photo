@@ -19,11 +19,12 @@ export interface TaxonomyNode {
 
 export interface Group {
   id: string
-  slug: string
   name: string
   status: "Active" | "Dormant" | "Archived"
   memberCount: number
   taxonomyPath: string
+  taxonomyNodeIds: string[]
+  isMember: boolean
 }
 
 export interface ExifData {
@@ -61,7 +62,11 @@ export interface Post {
   id: string
   memberId: string
   memberAlias: string
-  groupSlug: string
+  groupId: string
+  groupName: string
+  workId: string
+  versionId: string
+  versionNumber: number
   masterId: string
   thumbnailId: string
   shootingContext: string | null

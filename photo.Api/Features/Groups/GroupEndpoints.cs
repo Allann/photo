@@ -1,0 +1,177 @@
+using Microsoft.EntityFrameworkCore;
+using photo.Api.Features.Shared;
+using photo.Domain.Features.Groups;
+using photo.Domain.Features.Identity;
+using photo.Domain.Features.Shared;
+using photo.Domain.Features.Taxonomy;
+using photo.Infrastructure.Data;
+
+namespace photo.Api.Features.Groups;
+
+public static class GroupEndpoints
+{
+    public static IEndpointRouteBuilder MapGroupEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/admin/groups", Create)
+            .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
+
+        var groups = app.MapGroup("/groups");
+        groups.MapGet("/", Browse);
+        groups.MapGet("/{id:guid}", Get);
+        groups.MapPost("/{id:guid}/memberships", Join).RequireAuthorization();
+        groups.MapDelete("/{id:guid}/memberships/me", Leave).RequireAuthorization();
+        groups.MapGet("/{id:guid}/members", Members).RequireAuthorization();
+
+        app.MapGet("/members/me/groups", MyGroups).RequireAuthorization();
+
+        return app;
+    }
+
+    private static async Task<IResult> Create(
+        CreateGroupRequest request,
+        HttpContext context,
+        PhotoDbContext db,
+        CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        GroupName name;
+        MemberThreshold? threshold;
+        try
+        {
+            name = new GroupName(request.Name);
+            threshold = request.MemberThreshold is { } t ? new MemberThreshold(t) : null;
+        }
+        catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
+
+        var nodeIds = (request.TaxonomyNodeIds ?? []).Distinct().Select(id => new TaxonomyNodeId(id)).ToList();
+        if (nodeIds.Count == 0) return Results.BadRequest("A Group must link to at least one taxonomy node.");
+
+        var found = await db.TaxonomyNodes.CountAsync(n => nodeIds.Contains(n.Id), ct);
+        if (found != nodeIds.Count) return Results.BadRequest("Unknown taxonomy node.");
+
+        var now = new UtcTimestamp(DateTime.UtcNow);
+        var group = ActiveGroup.Create(name, memberId, now, threshold);
+        db.Groups.Add(group);
+        foreach (var nodeId in nodeIds)
+            db.GroupTaxonomies.Add(GroupTaxonomy.Create(group.Id, nodeId, memberId, now));
+        await db.SaveChangesAsync(ct);
+
+        var response = (await ProjectAsync(db, db.Groups.Where(g => g.Id == group.Id), memberId, ct)).Single();
+        return Results.Created($"/groups/{group.Id.Id}", response);
+    }
+
+    /// <summary>Active Groups only by default; optionally those linked to one taxonomy node.</summary>
+    private static async Task<IResult> Browse(
+        Guid? taxonomyNodeId,
+        bool? includeInactive,
+        HttpContext context,
+        PhotoDbContext db,
+        CancellationToken ct)
+    {
+        IQueryable<Group> query = db.Groups;
+        if (includeInactive != true) query = query.Where(g => g is ActiveGroup);
+        if (taxonomyNodeId is { } nodeGuid)
+        {
+            var nodeId = new TaxonomyNodeId(nodeGuid);
+            query = query.Where(g => g.TaxonomyLinks.Any(l => l.TaxonomyNodeId == nodeId));
+        }
+
+        return Results.Ok(await ProjectAsync(db, query, context.GetMemberId(), ct));
+    }
+
+    private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var groupId = new GroupId(id);
+        var result = await ProjectAsync(db, db.Groups.Where(g => g.Id == groupId), context.GetMemberId(), ct);
+        return result.Count == 0 ? Results.NotFound() : Results.Ok(result[0]);
+    }
+
+    private static async Task<IResult> Join(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var groupId = new GroupId(id);
+        var group = await db.Groups.FirstOrDefaultAsync(g => g.Id == groupId, ct);
+        if (group is null) return Results.NotFound();
+
+        if (await db.GroupMemberships.AnyAsync(m => m.GroupId == groupId && m.MemberId == memberId, ct))
+            return Results.NoContent();
+
+        try { db.GroupMemberships.Add(GroupMembership.Join(group, memberId, new UtcTimestamp(DateTime.UtcNow))); }
+        catch (InvalidOperationException ex) { return Results.Conflict(ex.Message); }
+
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> Leave(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var groupId = new GroupId(id);
+        var affected = await db.GroupMemberships
+            .Where(m => m.GroupId == groupId && m.MemberId == memberId)
+            .ExecuteDeleteAsync(ct);
+
+        return affected == 0 ? Results.NotFound() : Results.NoContent();
+    }
+
+    private static async Task<IResult> Members(Guid id, PhotoDbContext db, CancellationToken ct)
+    {
+        var groupId = new GroupId(id);
+        if (!await db.Groups.AnyAsync(g => g.Id == groupId, ct)) return Results.NotFound();
+
+        var members = await db.GroupMemberships
+            .Where(m => m.GroupId == groupId)
+            .Join(db.Users, m => m.MemberId, u => u.Id, (m, u) => new { u.Id, u.DisplayName, m.JoinedAt })
+            .OrderBy(x => x.JoinedAt)
+            .ToListAsync(ct);
+
+        return Results.Ok(members.Select(m => new GroupMemberResponse(m.Id.Id, m.DisplayName.Value, m.JoinedAt.Value)).ToList());
+    }
+
+    private static async Task<IResult> MyGroups(HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var joined = db.GroupMemberships.Where(m => m.MemberId == memberId).Select(m => m.GroupId);
+        return Results.Ok(await ProjectAsync(db, db.Groups.Where(g => joined.Contains(g.Id)), memberId, ct));
+    }
+
+    private static async Task<List<GroupResponse>> ProjectAsync(
+        PhotoDbContext db, IQueryable<Group> query, MemberId? caller, CancellationToken ct)
+    {
+        var rows = await query
+            .OrderBy(g => g.Name)
+            .Select(g => new
+            {
+                Group = g,
+                MemberCount = db.GroupMemberships.Count(m => m.GroupId == g.Id),
+                IsMember = caller != null && db.GroupMemberships.Any(m => m.GroupId == g.Id && m.MemberId == caller),
+                Nodes = g.TaxonomyLinks.Select(l => new { l.TaxonomyNodeId, l.TaxonomyNode.Name }).ToList(),
+            })
+            .ToListAsync(ct);
+
+        return rows.Select(r => new GroupResponse(
+                r.Group.Id.Id,
+                r.Group.Name.Value,
+                StatusOf(r.Group),
+                r.MemberCount,
+                string.Join(" · ", r.Nodes.Select(n => n.Name)),
+                r.Nodes.Select(n => n.TaxonomyNodeId.Id).ToList(),
+                r.IsMember))
+            .ToList();
+    }
+
+    private static string StatusOf(Group group) => group switch
+    {
+        ArchivedGroup => "Archived",
+        DormantGroup => "Dormant",
+        _ => "Active",
+    };
+}
