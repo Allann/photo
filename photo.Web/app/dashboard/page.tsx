@@ -33,10 +33,10 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-base font-medium text-zinc-100">Feed</h1>
         <Link
-          href="/post/new"
+          href="/studio/share"
           className="text-sm text-amber-500 hover:text-amber-400 transition-colors"
         >
-          + Upload
+          + Share a photo
         </Link>
       </div>
       <GalleryGrid

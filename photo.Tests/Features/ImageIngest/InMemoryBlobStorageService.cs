@@ -12,7 +12,14 @@ internal sealed class InMemoryBlobStorageService : IBlobStorageService
         using var ms = new MemoryStream();
         content.CopyTo(ms);
         var id = new BlobId(blobName);
-        Uploads.Add((id, ms.ToArray(), contentType));
+        lock (Uploads) Uploads.Add((id, ms.ToArray(), contentType));
         return Task.FromResult(id);
+    }
+
+    public Task<Stream?> OpenReadAsync(BlobId id, CancellationToken ct = default)
+    {
+        (BlobId Id, byte[] Content, string ContentType) match;
+        lock (Uploads) match = Uploads.FirstOrDefault(u => u.Id == id);
+        return Task.FromResult<Stream?>(match.Id is null ? null : new MemoryStream(match.Content));
     }
 }

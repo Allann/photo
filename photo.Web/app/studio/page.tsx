@@ -1,0 +1,47 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { auth } from "@/lib/auth"
+import { serverApi } from "@/lib/api/server"
+import { AuthHeader } from "@/components/layout/auth-header"
+import { WorkCard } from "@/components/work-card"
+import type { Work } from "@/lib/types"
+
+// The Studio is private: only the signed-in owner's Works are ever listed here.
+export default async function StudioPage() {
+  const session = await auth()
+  if (!session) redirect("/api/auth/signin")
+
+  const works = await serverApi<Work[]>("/works/mine")
+  if (!works) redirect("/api/auth/signin")
+
+  return (
+    <div className="min-h-screen bg-zinc-950">
+      <AuthHeader />
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-lg font-medium text-zinc-100">Studio</h1>
+            <p className="text-sm text-zinc-500 mt-1">
+              {works.length} {works.length === 1 ? "Work" : "Works"} · only you can see this page
+            </p>
+          </div>
+          <Link href="/studio/share" className="text-sm text-amber-500 hover:text-amber-400 transition-colors">
+            + Share a photo
+          </Link>
+        </div>
+
+        {works.length === 0 ? (
+          <p className="text-sm text-zinc-500 py-24 text-center">
+            No Works yet. <Link href="/studio/share" className="text-amber-500">Share your first photo.</Link>
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {works.map(work => (
+              <WorkCard key={work.id} work={work} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using photo.Infrastructure.Data;
+using photo.Infrastructure.Features.ImageIngest;
+using photo.Tests.Features.ImageIngest;
 using Testcontainers.Keycloak;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -21,6 +24,8 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .Build();
 
     private string _keycloakBaseUrl = string.Empty;
+
+    internal InMemoryBlobStorageService Blobs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -51,6 +56,9 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
             services.AddDbContext<PhotoDbContext>(options =>
                 options.UseNpgsql(_postgres.GetConnectionString()));
+
+            services.RemoveAll<IBlobStorageService>();
+            services.AddSingleton<IBlobStorageService>(Blobs);
 
             // WebApplicationFactory replaces the JwtBearer backchannel handler with one
             // that routes to the test server. Override it so OIDC discovery reaches the

@@ -15,8 +15,8 @@ export async function AuthHeader() {
           <Link href="/dashboard" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
             Feed
           </Link>
-          <Link href="/post/new" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
-            Upload
+          <Link href="/studio" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
+            Studio
           </Link>
           {session?.user?.id && (
             <Link

@@ -18,4 +18,17 @@ internal sealed class AzureBlobStorageService(BlobServiceClient blobServiceClien
 
         return new BlobId(blobName);
     }
+
+    public async Task<Stream?> OpenReadAsync(BlobId id, CancellationToken ct = default)
+    {
+        var blob = blobServiceClient.GetBlobContainerClient(ContainerName).GetBlobClient(id.Value);
+        try
+        {
+            return await blob.OpenReadAsync(cancellationToken: ct);
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404)
+        {
+            return null;
+        }
+    }
 }

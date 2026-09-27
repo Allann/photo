@@ -45,6 +45,6 @@ internal sealed class ImageIngestService(IBlobStorageService blobStorage) : IIma
         thumbStream.Position = 0;
         var thumbId = await blobStorage.UploadAsync(thumbStream, thumbName, "image/jpeg", ct);
 
-        return new IngestResult(masterId, thumbId);
+        return new IngestResult(masterId, thumbId, ExifProcessor.Summarise(image));
     }
 }

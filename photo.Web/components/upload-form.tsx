@@ -1,23 +1,21 @@
 "use client"
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
-import type { Group } from "@/lib/types"
 
 const MAX_BYTES = 25 * 1024 * 1024
 
+export type SubmitResult = { ok: true } | { ok: false; error: string }
+
 interface Props {
-  groups: Group[]
-  defaultGroupSlug?: string
-  onSubmit: (form: FormData) => Promise<void>
+  onSubmit: (form: FormData) => Promise<SubmitResult>
 }
 
-export function UploadForm({ groups, defaultGroupSlug, onSubmit }: Props) {
+/** Shares a JPG as a new Work. Posting it to a Group is a separate step. */
+export function UploadForm({ onSubmit }: Props) {
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [context, setContext] = useState("")
-  const [critiqueRequested, setCritiqueRequested] = useState(false)
-  const [ownerApproved, setOwnerApproved] = useState(false)
-  const [selectedGroup, setSelectedGroup] = useState(defaultGroupSlug ?? groups[0]?.slug ?? "")
   const [submitting, setSubmitting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -45,14 +43,13 @@ export function UploadForm({ groups, defaultGroupSlug, onSubmit }: Props) {
 
     const form = new FormData()
     form.append("photo", file)
-    form.append("groupSlug", selectedGroup)
     form.append("shootingContext", context)
-    form.append("critiqueRequested", String(critiqueRequested))
-    form.append("ownerApproved", String(ownerApproved))
 
     setSubmitting(true)
+    setSubmitError(null)
     try {
-      await onSubmit(form)
+      const result = await onSubmit(form)
+      if (!result.ok) setSubmitError(result.error)
     } finally {
       setSubmitting(false)
     }
@@ -89,61 +86,31 @@ export function UploadForm({ groups, defaultGroupSlug, onSubmit }: Props) {
         )}
       </div>
 
-      {groups.length > 0 && (
-        <div>
-          <label className="block text-sm text-zinc-300 mb-2">Group</label>
-          <select
-            value={selectedGroup}
-            onChange={e => setSelectedGroup(e.target.value)}
-            className="w-full bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm px-3 py-2 focus:outline-none focus:border-zinc-500"
-          >
-            {groups.map(g => (
-              <option key={g.id} value={g.slug}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
       <div>
-        <label className="block text-sm text-zinc-300 mb-2">Shooting context (optional)</label>
+        <label htmlFor="shooting-context" className="block text-sm text-zinc-300 mb-2">
+          Shooting context (optional)
+        </label>
         <textarea
+          id="shooting-context"
           value={context}
           onChange={e => setContext(e.target.value)}
           rows={3}
+          maxLength={2000}
           placeholder="Conditions, intent, equipment notes…"
           className="w-full bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm px-3 py-2 placeholder-zinc-600 focus:outline-none focus:border-zinc-500 resize-none"
         />
       </div>
 
-      <div className="space-y-3">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={critiqueRequested}
-            onChange={e => setCritiqueRequested(e.target.checked)}
-            className="accent-amber-500"
-          />
-          <span className="text-sm text-zinc-300">Open to Critique</span>
-        </label>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={ownerApproved}
-            onChange={e => setOwnerApproved(e.target.checked)}
-            className="accent-amber-500"
-          />
-          <span className="text-sm text-zinc-300">Approve for public visibility</span>
-        </label>
-      </div>
+      {submitError && (
+        <p role="alert" className="text-sm text-red-400">{submitError}</p>
+      )}
 
       <Button
         type="submit"
         disabled={!file || submitting}
         className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-medium"
       >
-        {submitting ? "Uploading…" : "Upload"}
+        {submitting ? "Sharing…" : "Share"}
       </Button>
     </form>
   )

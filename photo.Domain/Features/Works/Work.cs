@@ -1,0 +1,41 @@
+using photo.Domain.Features.Identity;
+using photo.Domain.Features.ImageIngest;
+using photo.Domain.Features.Shared;
+
+namespace photo.Domain.Features.Works;
+
+/// <summary>
+/// A single photograph a Member has shared, owned by that Member and independent of any Group.
+/// Holds an ordered history of Versions; the latest is the current Version.
+/// </summary>
+public sealed class Work
+{
+    public WorkId Id { get; private set; } = null!;
+    public MemberId OwnerId { get; private set; } = null!;
+    public ShootingContext? ShootingContext { get; private set; }
+    public UtcTimestamp CreatedAt { get; private set; } = null!;
+
+    private readonly List<WorkVersion> _versions = [];
+    public IReadOnlyList<WorkVersion> Versions => _versions.OrderBy(v => v.Number).ToList();
+    public WorkVersion CurrentVersion => _versions.MaxBy(v => v.Number)!;
+
+    private Work() { }
+
+    /// <summary>Shares a photo as a new Work with Version 1. A new Work is neither Exhibited nor Posted.</summary>
+    public static Work Share(MemberId owner, IngestResult ingest, ShootingContext? shootingContext, UtcTimestamp now)
+    {
+        var work = new Work
+        {
+            Id = new WorkId(Guid.NewGuid()),
+            OwnerId = owner,
+            ShootingContext = shootingContext,
+            CreatedAt = now,
+        };
+        work._versions.Add(new WorkVersion(work.Id, 1, ingest, now));
+        return work;
+    }
+
+    public bool IsOwnedBy(MemberId member) => OwnerId == member;
+
+    public void UpdateShootingContext(ShootingContext? shootingContext) => ShootingContext = shootingContext;
+}

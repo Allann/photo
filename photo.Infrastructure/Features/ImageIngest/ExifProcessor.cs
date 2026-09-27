@@ -2,6 +2,8 @@ using MetadataExtractor;
 using MetadataExtractor.Formats.Jpeg;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using System.Globalization;
+using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using photo.Domain.Features.ImageIngest;
 
 namespace photo.Infrastructure.Features.ImageIngest;
@@ -55,4 +57,51 @@ internal static class ExifProcessor
 
         return image;
     }
+
+    /// <summary>Reads the display EXIF. Call after <see cref="LoadAndStripPrivacyTags"/>.</summary>
+    public static ExifSummary Summarise(Image image)
+    {
+        var profile = image.Metadata.ExifProfile;
+        if (profile is null) return ExifSummary.Empty;
+
+        string? shutter = null;
+        if (profile.TryGetValue(ExifTag.ExposureTime, out var exposure) && exposure.Value.Denominator != 0)
+        {
+            var seconds = exposure.Value.ToDouble();
+            shutter = seconds >= 1 || seconds <= 0
+                ? seconds.ToString("0.#", CultureInfo.InvariantCulture)
+                : $"1/{Math.Round(1 / seconds).ToString(CultureInfo.InvariantCulture)}";
+        }
+
+        string? aperture = null;
+        if (profile.TryGetValue(ExifTag.FNumber, out var fNumber) && fNumber.Value.Denominator != 0)
+            aperture = fNumber.Value.ToDouble().ToString("0.#", CultureInfo.InvariantCulture);
+
+        int? iso = null;
+        if (profile.TryGetValue(ExifTag.ISOSpeedRatings, out var isoValues) && isoValues.Value is { Length: > 0 } ratings)
+            iso = ratings[0];
+
+        string? focal = null;
+        if (profile.TryGetValue(ExifTag.FocalLength, out var focalLength) && focalLength.Value.Denominator != 0)
+            focal = focalLength.Value.ToDouble().ToString("0.#", CultureInfo.InvariantCulture);
+
+        DateTime? dateShot = null;
+        if (profile.TryGetValue(ExifTag.DateTimeOriginal, out var original)
+            && DateTime.TryParseExact(original.Value, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed))
+            dateShot = parsed;
+
+        return new ExifSummary(
+            shutter,
+            aperture,
+            iso,
+            focal,
+            profile.TryGetValue(ExifTag.Make, out var make) ? Clean(make.Value) : null,
+            profile.TryGetValue(ExifTag.Model, out var model) ? Clean(model.Value) : null,
+            dateShot);
+    }
+
+    private static string? Clean(string? value) =>
+        value?.Trim('\0', ' ') is { Length: > 0 } cleaned ? cleaned : null;
 }
+

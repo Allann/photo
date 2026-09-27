@@ -1,0 +1,53 @@
+using photo.Domain.Features.ImageIngest;
+using photo.Domain.Features.Works;
+
+namespace photo.Api.Features.Works;
+
+public sealed record ExifResponse(
+    string? ShutterSpeed,
+    string? Aperture,
+    int? Iso,
+    string? FocalLength,
+    string? Make,
+    string? Model,
+    DateTime? DateShot)
+{
+    public static ExifResponse From(ExifSummary exif) =>
+        new(exif.ShutterSpeed, exif.Aperture, exif.Iso, exif.FocalLength, exif.Make, exif.Model, exif.DateShot);
+}
+
+public sealed record VersionResponse(
+    Guid Id,
+    int Number,
+    string MasterId,
+    string ThumbnailId,
+    ExifResponse Exif,
+    DateTime CreatedAt)
+{
+    public static VersionResponse From(WorkVersion v) =>
+        new(v.Id.Id, v.Number, v.MasterId.Value, v.ThumbnailId.Value, ExifResponse.From(v.Exif), v.CreatedAt.Value);
+}
+
+/// <summary>A Work as its owner sees it in the Studio.</summary>
+public sealed record WorkResponse(
+    Guid Id,
+    Guid OwnerId,
+    string? ShootingContext,
+    bool Exhibited,
+    int PostCount,
+    VersionResponse CurrentVersion,
+    IReadOnlyList<VersionResponse> Versions,
+    DateTime CreatedAt)
+{
+    public static WorkResponse From(Work work, int postCount = 0) =>
+        new(work.Id.Id,
+            work.OwnerId.Id,
+            work.ShootingContext?.Value,
+            Exhibited: false,
+            postCount,
+            VersionResponse.From(work.CurrentVersion),
+            work.Versions.Select(VersionResponse.From).ToList(),
+            work.CreatedAt.Value);
+}
+
+public sealed record UpdateWorkRequest(string? ShootingContext);

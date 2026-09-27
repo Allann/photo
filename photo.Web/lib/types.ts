@@ -36,6 +36,27 @@ export interface ExifData {
   dateShot: string | null
 }
 
+export interface Version {
+  id: string
+  number: number
+  masterId: string
+  thumbnailId: string
+  exif: ExifData
+  createdAt: string
+}
+
+/** A Work as its owner sees it in the Studio. */
+export interface Work {
+  id: string
+  ownerId: string
+  shootingContext: string | null
+  exhibited: boolean
+  postCount: number
+  currentVersion: Version
+  versions: Version[]
+  createdAt: string
+}
+
 export interface Post {
   id: string
   memberId: string

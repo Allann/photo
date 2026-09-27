@@ -5,8 +5,10 @@ using photo.Api;
 using photo.Api.Features.Auth;
 using photo.Api.Features.Health;
 using photo.Api.Features.Identity;
+using photo.Api.Features.ImageServing;
 using photo.Api.Features.Members;
 using photo.Api.Features.Taxonomy;
+using photo.Api.Features.Works;
 using photo.Infrastructure;
 using photo.Infrastructure.Data;
 using Scalar.AspNetCore;
@@ -63,6 +65,8 @@ app.MapMemberEndpoints();
 app.MapMemberTierEndpoints();
 app.MapTaxonomyEndpoints();
 app.MapReparentProposalEndpoints();
+app.MapWorkEndpoints();
+app.MapImageEndpoints();
 
 app.Run();
 

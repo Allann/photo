@@ -72,7 +72,6 @@ builder.AddNextJsApp("web", "../photo.Web", "dev")
     .WithNpm()
     .WithEnvironment("NEXT_PUBLIC_API_URL", api.GetEndpoint("http"))
     .WithEnvironment("API_URL", api.GetEndpoint("http"))
-    .WithEnvironment("NEXT_PUBLIC_BLOB_URL", "http://127.0.0.1:10000/devstoreaccount1/photos")
     .WithEnvironment("AUTH_KEYCLOAK_ID", "photo-web")
     .WithEnvironment("AUTH_KEYCLOAK_ISSUER", ReferenceExpression.Create(
         $"{keycloakHttp}/realms/photo"))

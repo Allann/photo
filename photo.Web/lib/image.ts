@@ -1,3 +1,4 @@
+/** Images are served through the web app's /img proxy, which forwards the Member's token to the API. */
 export function getImageSrc(blobId: string): string {
-  return `${process.env.NEXT_PUBLIC_BLOB_URL}/${blobId}`
+  return `/img/${blobId}`
 }
