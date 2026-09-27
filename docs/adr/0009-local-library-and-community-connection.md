@@ -1,7 +1,8 @@
 # ADR-0009: Local Library and Optional Community Connection
 
 **Status:** Decided  
-**Date:** 2026-09-27
+**Date:** 2026-09-27  
+**Amended:** 2026-09-27 — connection made free for all Members (originally a paid value proposition); JPG-only uploads for every tier.
 
 ## Context
 
@@ -25,12 +26,14 @@ Existing hosted projects may retain their current `Photo.*` names during the mig
 
 The initial integration is an explicit Community connection seam from `Photo.Desktop`. A user selects specific local images and chooses one of two actions: request critique or share to a Community group. Only those selected images and their deliberately chosen metadata cross the seam. Connection, authentication, upload progress, retry, and server responses are implementation details behind that small interface.
 
-The Community connection is a paid value proposition. Local library management remains independently useful. Paid Community plans may entitle members to hosted critique, selected-image sharing, and community participation. Pricing, payments, and entitlement rules are not introduced into `Photo.Library` and require their own decision before implementation.
+The Community connection is available to every Member, including the Free Tier. Local library management remains independently useful without an account. The Paid Tier is differentiated by what a Member can do with shared Works (such as unlimited Exhibited Works), not by access to the connection. Pricing, payments, and entitlement rules are not introduced into `Photo.Library` and require their own decision before implementation.
+
+Only JPG images cross the seam, for every tier. RAW and other formats are never uploaded. Desktop may render a JPG from any local source — RAW, HEIC, or a locally edited image — and upload only that rendered JPG, carrying across the capture settings Community displays.
 
 ## Consequences
 
 - A native desktop application is now an intentional product surface; ADR-0007's web-first position applies to Photo Community, not the entire product.
 - The local library can work offline and without an account.
 - The hosted service cannot discover or access unselected local images.
-- Sync is not implied. The first capability is selective one-way upload; importing, mirroring, or bulk synchronisation require separate decisions.
+- Sync is not implied. Images cross in one direction only: selective upload. Desktop may read back the hosted status of Works it shared (Versions, Posts, Critique activity) to show in the Community Collection; importing, mirroring, or bulk synchronisation of images still require separate decisions.
 - The merge must verify provenance and licensing for every imported Lap-derived file before it is committed to the Photo repository.

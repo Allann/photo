@@ -24,7 +24,7 @@ The platform is deliberately community-first. Groups earn autonomy by meeting me
 
 Your library remains local by default. Connecting Talovyn Desktop to Talovyn Community is optional: it lets a photographer choose individual images to upload for a critique request or a community post. The hosted service never indexes, manages, or gains access to the rest of the local library.
 
-The connection is also the product's paid value proposition. Local library management remains useful on its own; paid Community plans add hosted critique, selected-image sharing, and community participation. Pricing, entitlements, and payment implementation are deliberately separate from the local catalog and will be designed before launch.
+The connection is free for every Member. Local library management remains useful on its own, without an account; the Paid Tier adds more to the hosted side (such as unlimited Exhibited Works in the Member Gallery), not access to the connection. Only JPG images are ever uploaded — RAW files never leave the desktop. Pricing, entitlements, and payment implementation are deliberately separate from the local catalog and will be designed before launch.
 
 ## Status
 
@@ -32,7 +32,7 @@ The connection is also the product's paid value proposition. Local library manag
 
 - [x] Product vision, PRD, and 64 user stories
 - [x] Full PostgreSQL data model
-- [x] Architecture Decision Records (ADRs 0001–0008)
+- [x] Architecture Decision Records (ADRs 0001–0010)
 - [x] Tech stack decisions and privacy compliance strategy
 - [x] Multi-context repo structure (CONTEXT-MAP.md + per-context CONTEXT.md files)
 - [x] Modular monolith scaffold: Domain, Infrastructure, Api, Tests projects
@@ -96,6 +96,7 @@ photo/
 | [docs/data-model.md](docs/data-model.md) | PostgreSQL schema, entity relationships, and group lifecycle state machine |
 | [docs/adr/](docs/adr/) | Architecture Decision Records (system-wide); context-specific ADRs live alongside each feature |
 | [docs/adr/0009-local-library-and-community-connection.md](docs/adr/0009-local-library-and-community-connection.md) | Local-first desktop library and optional hosted Community connection |
+| [docs/adr/0010-group-admins-must-be-paid-tier.md](docs/adr/0010-group-admins-must-be-paid-tier.md) | Group Admins must hold the Paid Tier; the role ends on lapse |
 | [docs/adr-0008-project-architecture.md](docs/adr-0008-project-architecture.md) | Modular monolith, vertical slices, no MediatR, EF Core 10, Testcontainers |
 
 ## Getting Started

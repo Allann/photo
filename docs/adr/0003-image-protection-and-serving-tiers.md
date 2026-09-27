@@ -8,5 +8,5 @@ All served images carry a visible watermark (owner alias, site URL, date) and in
 
 - An image pipeline is required that can produce multiple quality variants from a single stored original.
 - The image serving layer — not the storage layer — is responsible for applying watermarks and C2PA embedding.
-- Owner Approval is a prerequisite for any public visibility; without it the image is member-only regardless of quality tier.
-- Non-members visiting a Member Gallery with a custom URL see medium-quality watermarked images; login (free membership) is required for full resolution.
+- Explicit owner consent is a prerequisite for any public visibility: Owner Approval on a Post (Group browse, Thematic Galleries) or Exhibiting a Work (Member Gallery). Without it the image is member-only regardless of quality tier.
+- Non-members visiting a Paid Tier Member's Member Gallery see that Member's Exhibited Works at medium quality, watermarked (this is the Paid Tier's "higher Image Quality Tier"); login (free membership) is still required for full resolution. Masters are the same size for every tier.

@@ -19,7 +19,7 @@ _Database:_ `app_user.alias`
 _Avoid:_ Username, display name, handle, nickname
 
 ### Group Admin
-A trusted Member appointed by the Site Admin to moderate a specific Group. Powers are strictly scoped to that Group: pin and remove Posts, remove Members, remove abusive Critiques, create Events. Cannot edit other members' content and has no elevated access in any other Group.
+A trusted Paid Tier Member appointed by the Site Admin to moderate a specific Group. The role ends immediately if the Member's Paid Tier lapses and is not restored on renewal; only the Site Admin can re-appoint. Powers are strictly scoped to that Group: pin and remove Posts, remove Members, remove abusive Critiques, create Events. Cannot edit other members' content and has no elevated access in any other Group.
 _Database:_ `group_admin(member_id, group_id)`
 _Avoid:_ Moderator, group owner, group manager, admin
 
@@ -28,11 +28,11 @@ The platform operator (initially the founder). Has override powers across all Gr
 _Avoid:_ Super admin, platform admin, system admin
 
 ### Free Tier
-The default membership level. Includes joining Groups, posting photos, giving and receiving Appreciation, and participating in human Critique. No AI Critique, standard Image Quality Tier, system-generated Gallery URL.
+The default membership level. Includes joining Groups, posting photos, giving and receiving Appreciation, and participating in human Critique. Up to 10 Exhibited Works. No AI Critique, standard Image Quality Tier, system-generated Gallery URL.
 _Avoid:_ Basic plan, guest, free account
 
 ### Paid Tier
-A single paid membership level (monthly or annual, annual discounted). Includes all Free Tier features plus: AI Critique access, higher Image Quality Tier, and Custom Gallery URL.
+A single paid membership level (monthly or annual, annual discounted). Includes all Free Tier features plus: unlimited Exhibited Works, Series, seeing how other Members' Works progressed across Follow-ups, AI Critique access, higher Image Quality Tier, and Custom Gallery URL.
 _Avoid:_ Premium, pro, subscription plan
 
 ---
@@ -88,21 +88,28 @@ _Avoid:_ Node move, taxonomy edit, restructure request
 ## Photo Posts
 
 ### Post
-A single uploaded photo with associated metadata, Appreciation, and optional Critique. The atomic unit of content on the platform. Belongs to one Group and one Member.
+A specific Version of a Work placed in one Group, where it receives Appreciation and optional Critique. Belongs to one Group and one Member, and shows the same Version for its whole life. Deleting a Post removes it from the Group; the Work remains with its owner.
 _Database:_ `post`
 _Avoid:_ Image, upload, submission, photo
 
+### Follow-up
+A Post of a later Version of a Work that already has a Post in the same Group. The earlier and later Posts link to each other so the Group can see how the Work progressed. Once a Follow-up exists, Guests and Free Tier Members see only the latest Post of that Work in the Group, except earlier Posts they wrote a Critique on; stepping through the progression is Paid Tier. The owner always sees all their own Posts and progression.
+_Avoid:_ Repost, update, resubmission, edit
+
 ### Post Metadata
-Data attached to a Post. Comprises auto-extracted EXIF (shutter speed, aperture, ISO, focal length, camera make/model, date shot) and optional user-supplied Shooting Context. GPS coordinates and device serial numbers are always stripped at Image Ingest and are never stored.
+The information shown with a Post: its Version's auto-extracted EXIF (shutter speed, aperture, ISO, focal length, camera make/model, date shot) and Version Note, and its Work's Shooting Context. GPS coordinates and device serial numbers are always stripped at Image Ingest and are never stored.
 _Avoid:_ Photo data, image info, EXIF (as a general label in the UI)
 
 ### Shooting Context
-Optional free-text field on a Post where the owner describes conditions, intent, or equipment notes not captured by EXIF. Valid for all camera types including phones.
-_Database:_ `post.shooting_context`
+Optional free text on a Work where the owner describes conditions, intent, or equipment notes not captured by EXIF. Written once and shown wherever the Work appears. Valid for all camera types including phones.
+
+### Version Note
+Optional short text on a Version describing what changed from the previous Version (e.g. "pulled highlights back after feedback"). Shown in the Work's progression and on Follow-ups.
+_Avoid:_ Changelog, edit note, revision comment, caption
 _Avoid:_ Shooting notes, photo description, caption, context notes
 
 ### Owner Approval
-A flag set by the post owner permitting the image to appear in public-facing views (thumbnails, Thematic Galleries, Group browse). Without Owner Approval, the image is visible to logged-in Members only.
+A flag set by the post owner permitting guests to see the Post in Group browse and Thematic Galleries. Without Owner Approval, the Post is visible to logged-in Members only. Independent of whether the Work is Exhibited.
 _Database:_ `post.owner_approved`
 _Avoid:_ Public flag, sharing permission, visibility setting, public post
 
@@ -131,8 +138,9 @@ _Avoid:_ Preview, small image, icon, low-res
 
 ### Image Quality Tier
 The resolution and quality level at which an image is served, determined by the viewer's authentication state and context:
-- **Public (not logged in):** Thumbnail only, Owner Approval required
-- **Member (logged in):** Medium resolution (derived from Thumbnail), any post visible
+- **Public (not logged in):** Thumbnail only; the Post must be Owner Approved, or the Work Exhibited
+- **Public, Paid Tier Member Gallery:** Medium resolution for the Exhibited Works of a Paid Tier Member
+- **Member (logged in):** Medium resolution (derived from Master); any Post the Member may see
 - **Member Gallery + logged in:** Full resolution from Master
 
 Full resolution is never served publicly under any circumstances.
@@ -189,8 +197,28 @@ _Avoid:_ Software setting, tool preference, editing app
 ## Galleries
 
 ### Member Gallery
-A personal portfolio page for every Member, aggregating all their Posts across all Groups. Provides photographers with a persistent, shareable home for their work — a replacement for a personal website. URL is system-generated in v1. Logged-in Members see full-resolution images; guests see Owner Approved thumbnails only.
+A Member's persistent, shareable page for showing their Exhibited Works to the public — a replacement for a personal website. Independent of Groups: a Work can appear here without ever being Posted. URL is system-generated in v1.
 _Avoid:_ Portfolio, profile page, photo stream, personal gallery
+
+### Exhibited
+The state of a Work its owner has chosen to show in their Member Gallery. Exhibiting is the owner's approval for anyone, including guests, to view the Work there. A Work that is not Exhibited is still owned, versioned, and Postable, but appears only to its owner. Free Tier Members may Exhibit up to 10 Works; Versions do not count separately.
+_Avoid:_ Published, public, featured, showcased, listed
+
+### Work
+A single photograph a Member has shared to the platform, owned by that Member and independent of any Group. Holds an ordered history of Versions. The owner may delete a Version or the whole Work at any time; its Posts, with their Critiques and Appreciation, go with it. The Member's local files are never affected.
+_Avoid:_ Image, upload, photo, asset, shared image
+
+### Version
+One uploaded rendition of a Work. Versions are ordered so the owner and viewers can see how the Work progressed; one Version is the Work's current Version. A Version exists only because the owner chose to add it to that Work — it may come from any source image, and Works are never merged automatically.
+_Avoid:_ Revision, edit, copy, iteration
+
+### Series
+A named, ordered selection of a Member's Exhibited Works shown in their Member Gallery, with an optional description. A Work may belong to several Series. Paid Tier.
+_Avoid:_ Album, set, collection, portfolio, project
+
+### Studio
+A Member's private, owner-only space for managing all their Works — Exhibited or not — including Versions, Posts, Exhibiting, and Series. Never visible to anyone else.
+_Avoid:_ Dashboard, library, my photos, admin, portfolio manager
 
 ### Custom Gallery URL
 A Paid Tier upgrade allowing a Member to claim a vanity URL for their Member Gallery (e.g. `platform.com/~alias`). Default URLs are system-generated. Deferred to post-launch.
@@ -228,7 +256,7 @@ The removal of GPS coordinates and device serial numbers from uploaded photos du
 _Avoid:_ Privacy filter, metadata removal, EXIF cleaning
 
 ### Account Deletion
-A Member's right to permanently remove their account and personal data, built into the platform from day one to comply with the Australian Privacy Act 1988. Hard deletes `app_user` and PII fields. Posts may optionally be retained in anonymised form at the owner's discretion.
+A Member's right to permanently remove their account and personal data, built into the platform from day one to comply with the Australian Privacy Act 1988. Hard deletes `app_user` and PII fields, and by default every Work, Version, Series, and Post the Member owns. The Member may opt to keep their Posts in anonymised form, each showing only its own Version. Critiques the Member wrote on others' Posts are anonymised.
 _Avoid:_ Account removal, data wipe, deactivation (deactivation ≠ deletion)
 
 ---

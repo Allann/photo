@@ -1,13 +1,14 @@
 # Image Serving
 
-Handles all image delivery. Applies quality tiers and the Visible Watermark at serve time, enforces the Owner Approval gate for unauthenticated viewers, and never exposes full-resolution images publicly. Watermarks are applied at serve time and are never burned into stored files.
+Handles all image delivery. Applies quality tiers and the Visible Watermark at serve time, enforces the public-visibility gate (Owner Approval or Exhibited) for unauthenticated viewers, and never exposes full-resolution images publicly. Watermarks are applied at serve time and are never burned into stored files.
 
 ## Language
 
 **Image Quality Tier**:
 The resolution and quality level at which an image is served, determined by the viewer's authentication state and context:
-- **Public (not logged in):** Thumbnail quality only; Owner Approval required
-- **Member (logged in):** Medium resolution (derived from Thumbnail); any Post visible
+- **Public (not logged in):** Thumbnail quality only; the Post must be Owner Approved, or the Work Exhibited
+- **Public, Paid Tier Member Gallery:** Medium resolution for the Exhibited Works of a Paid Tier Member
+- **Member (logged in):** Medium resolution (derived from Master); any Post the Member may see
 - **Member Gallery + logged in:** Full resolution from Master
 
 Full resolution is never served publicly under any circumstances. This rule is enforced at the serving layer, not assumed at the storage layer.
