@@ -33,7 +33,7 @@ describe("TaxonomyTree", () => {
     render(<TaxonomyTree nodes={nodes} onNodeSelect={vi.fn()} />)
     expect(screen.queryByText("Queensland")).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: /expand/i }))
+    fireEvent.click(screen.getByRole("button", { name: "Expand Australia" }))
     expect(screen.getByText("Queensland")).toBeInTheDocument()
   })
 

@@ -10,6 +10,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    // Routes matched by proxy.ts require a session; guests are redirected to sign in.
+    authorized({ auth }) {
+      return !!auth
+    },
     async jwt({ token, account }) {
       if (account) {
         token.accessToken = account.access_token

@@ -27,7 +27,8 @@ function TreeNode({
       <div className="flex items-center gap-1 py-0.5">
         {hasChildren ? (
           <button
-            aria-label="expand"
+            aria-label={`${expanded ? "Collapse" : "Expand"} ${node.name}`}
+            aria-expanded={expanded}
             onClick={() => setExpanded(e => !e)}
             className="w-4 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
           >
