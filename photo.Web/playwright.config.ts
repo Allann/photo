@@ -10,6 +10,8 @@ const CI = !!process.env.CI
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Full-stack specs need a running AppHost; they have their own config (playwright.fullstack.config.ts).
+  testIgnore: "fullstack/**",
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 2 : 0,

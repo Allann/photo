@@ -66,8 +66,12 @@ builder.AddExecutable("desktop", "dotnet", "../Photo.Desktop", "run");
 //
 // The dev script uses `next dev --webpack`: Turbopack (the Next 16 default)
 // triggers a kernel-driver BSOD (0x3B) on this dev machine.
-var web = builder.AddNextJsApp("web", "../photo.Web", "dev")
-    .WithHttpEndpoint(port: 3000, name: "http")
+builder.AddNextJsApp("web", "../photo.Web", "dev")
+    // Not proxied: Next listens on :3000 itself, so Auth.js sees the host the browser actually used
+    // (localhost:3000 or web-photo.dev.localhost:3000) and the Keycloak redirect_uri returns to that
+    // same host, where the PKCE/state cookies live. Behind Aspire's proxy Auth.js saw a random
+    // internal port; pinning AUTH_URL to one host broke sign-in started from the other.
+    .WithHttpEndpoint(port: 3000, name: "http", isProxied: false)
     .WithExternalHttpEndpoints()
     .WithNpm()
     .WithEnvironment("API_URL", api.GetEndpoint("http"))
@@ -76,9 +80,5 @@ var web = builder.AddNextJsApp("web", "../photo.Web", "dev")
         $"{keycloakHttp}/realms/photo"))
     .WaitFor(api)
     .WaitFor(keycloak);
-
-// Aspire proxies :3000 to a random internal port. Without AUTH_URL, Auth.js builds its Keycloak
-// redirect_uri from that internal port, which the realm (localhost:3000/*) rejects.
-web.WithEnvironment("AUTH_URL", web.GetEndpoint("http"));
 
 builder.Build().Run();
