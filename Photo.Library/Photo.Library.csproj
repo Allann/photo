@@ -28,7 +28,7 @@
 
   <ItemGroup>
     <!-- Reverse-geocoding data and optional sidecars (AI models, ffmpeg) ship next to every host executable. -->
-    <None Include="data\cities.csv" Link="data\cities.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Data\cities.csv" Link="data\cities.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="resources\**\*" Link="resources\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
