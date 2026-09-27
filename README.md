@@ -1,4 +1,4 @@
-# Photo — Australian Photography Community Platform
+# Talovyn — Australian Photography Community Platform
 
 [![CI](https://github.com/Allann/photo/actions/workflows/ci.yml/badge.svg)](https://github.com/Allann/photo/actions/workflows/ci.yml)
 
@@ -6,7 +6,12 @@ A community platform built for local Australian photography groups. Designed aro
 
 ## What It Is
 
-Photo gives small, geographically-scoped photography communities a structured home to:
+Talovyn gives photographers two connected, intentionally separate experiences:
+
+- **Talovyn Desktop** is a private, local-first application for browsing, organising, and classifying a personal image library.
+- **Talovyn Community** is the optional hosted service for selectively sharing images, requesting critique, and joining photography groups.
+
+Talovyn Community gives small, geographically-scoped photography communities a structured home to:
 
 - Share work and maintain a personal gallery across groups
 - Give and receive structured peer critique (Technical + Subjective dimensions)
@@ -14,6 +19,12 @@ Photo gives small, geographically-scoped photography communities a structured ho
 - Browse group feeds rolled up through a geography/genre taxonomy
 
 The platform is deliberately community-first. Groups earn autonomy by meeting membership thresholds; feeds follow the taxonomy tree, not engagement signals; images are served at quality tiers by viewer role with privacy-preserving EXIF stripping at ingest time.
+
+## Product model
+
+Your library remains local by default. Connecting Talovyn Desktop to Talovyn Community is optional: it lets a photographer choose individual images to upload for a critique request or a community post. The hosted service never indexes, manages, or gains access to the rest of the local library.
+
+The connection is also the product's paid value proposition. Local library management remains useful on its own; paid Community plans add hosted critique, selected-image sharing, and community participation. Pricing, entitlements, and payment implementation are deliberately separate from the local catalog and will be designed before launch.
 
 ## Status
 
@@ -29,7 +40,9 @@ The platform is deliberately community-first. Groups earn autonomy by meeting me
 - [x] Shared service defaults (OpenTelemetry, health checks, resilience)
 - [ ] Domain services (Taxonomy, Groups, Posts, Critique, Events, Identity)
 - [ ] ASP.NET Core API endpoints
-- [ ] Next.js frontend
+- [ ] Next.js community web frontend
+- [ ] Talovyn Desktop local library application (Avalonia)
+- [ ] Optional Desktop-to-Community connection for selective upload, critique requests, and sharing
 - [ ] Image ingest and processing pipeline
 
 ## Tech Stack
@@ -65,6 +78,8 @@ photo/
 │       ├── Critique/           # Appreciation, structured critique, AI critique (post-launch)
 │       ├── Events/             # Formal Events and informal Shoot Invites
 │       └── MemberGallery/      # Per-member portfolio aggregation
+├── photo.Library/               # Local-first catalog, media pipeline, and image classification
+├── photo.Desktop/               # Avalonia desktop host for the personal photo library
 ├── photo.Tests/                # Integration tests (xUnit + Testcontainers)
 ├── docs/                       # ADRs, PRD, data model, competitor analysis
 └── CONTEXT-MAP.md              # Bounded context index — start here for terminology
@@ -80,6 +95,7 @@ photo/
 | [docs/prd-v1-mvp.md](docs/prd-v1-mvp.md) | Full product requirements with user stories and module boundaries |
 | [docs/data-model.md](docs/data-model.md) | PostgreSQL schema, entity relationships, and group lifecycle state machine |
 | [docs/adr/](docs/adr/) | Architecture Decision Records (system-wide); context-specific ADRs live alongside each feature |
+| [docs/adr/0009-local-library-and-community-connection.md](docs/adr/0009-local-library-and-community-connection.md) | Local-first desktop library and optional hosted Community connection |
 | [docs/adr-0008-project-architecture.md](docs/adr-0008-project-architecture.md) | Modular monolith, vertical slices, no MediatR, EF Core 10, Testcontainers |
 
 ## Getting Started
@@ -109,7 +125,7 @@ The Aspire dashboard will be available at the URL shown in the terminal output.
 - **Two event types, never merged:** Formal *Events* (Group Admin-created, structured RSVP) and informal *Shoot Invites* (any member, lightweight response) serve different social purposes.
 - **Taxonomy is permanent:** The geography/genre tree is structural and never modified. Groups have a lifecycle (Active → Dormant → Archived); the taxonomy does not.
 - **No commerce:** Print sales, bookings, commissions, and affiliate links are explicitly out of scope (ADR-0002).
-- **No native app:** Responsive web-first. A single product that works well on mobile (ADR-0007).
+- **Two product surfaces:** Talovyn Community is responsive web-first; Talovyn Desktop is a native local-library application. They connect only through explicit, user-selected uploads.
 
 ## Contributing
 

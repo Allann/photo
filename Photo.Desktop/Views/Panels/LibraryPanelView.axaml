@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.LibraryPanelView"
+             x:DataType="vm:LibraryPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+      </StackPanel>
+      <TextBlock Classes="panel-title" Text="{i:T sidebar.library}" />
+    </DockPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Rows}" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

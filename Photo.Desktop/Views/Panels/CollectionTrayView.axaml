@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.CollectionTrayView"
+             x:DataType="vm:CollectionTrayViewModel">
+  <Border Classes="tray" Classes.drop="{Binding IsDragTarget}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BaseContent5Brush}">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+        <c:IconButton DockPanel.Dock="Left" Icon="arrow-up" Size="Small" VerticalAlignment="Center"
+                      IconRotation="{Binding Expanded, Converter={x:Static i:Conv.TrayChevron}}"
+                      Command="{Binding ToggleExpandedCommand}" />
+        <c:IconButton DockPanel.Dock="Right" Icon="plus" Size="Small" Tooltip="{i:T collection.add}" Command="{Binding AddCommand}"
+                      IsEnabled="{Binding CanAdd}" VerticalAlignment="Center" />
+        <Button Classes="sidebar compact" Margin="0" Command="{Binding ToggleExpandedCommand}">
+          <TextBlock Classes="panel-title" Text="{Binding Header}" />
+        </Button>
+      </DockPanel>
+      <Panel IsVisible="{Binding Expanded}">
+        <DockPanel>
+          <c:SearchBox DockPanel.Dock="Top" Margin="4,0,4,8" Text="{Binding Search}" PlaceholderText="{i:T collection.search}" IsVisible="{Binding ShowSearch}" />
+          <TextBlock DockPanel.Dock="Top" Text="{i:T collection.empty_content}" IsVisible="{Binding IsEmpty}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" Margin="16,12" />
+          <TextBlock DockPanel.Dock="Top" Text="{i:T collection.not_found}" IsVisible="{Binding NoMatches}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" Margin="16,12" />
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl Name="List" ItemsSource="{Binding Items}" />
+          </ScrollViewer>
+        </DockPanel>
+      </Panel>
+    </DockPanel>
+  </Border>
+</UserControl>

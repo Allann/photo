@@ -1,0 +1,15 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pvm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.App"
+             Name="PhotoDesktop"
+             RequestedThemeVariant="Dark">
+  <Application.DataTemplates>
+    <DataTemplate DataType="pvm:SidebarNode"><p:SidebarNodeRow /></DataTemplate>
+  </Application.DataTemplates>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Photo.Desktop/Styles/Controls.axaml" />
+  </Application.Styles>
+</Application>

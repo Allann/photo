@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.SmartAlbumPanelView"
+             x:DataType="vm:SmartAlbumPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <c:IconButton Icon="plus" Size="Small" Tooltip="{i:T album.add_smart_album}" Command="{Binding AddCommand}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="panel-title" Text="{i:T album.smart_album_list}" />
+        <TextBlock Classes="panel-title" Text="{Binding Total, StringFormat='({0:N0})'}" />
+      </StackPanel>
+    </DockPanel>
+    <c:SearchBox DockPanel.Dock="Top" Margin="4,0,4,8" Text="{Binding Search}" PlaceholderText="{i:T album.search_smart_albums}" IsVisible="{Binding ShowSearch}" />
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="16,24" IsVisible="{Binding !HasAlbums}">
+      <TextBlock Text="{i:T album.no_smart_albums.description}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" />
+      <Button Classes="btn primary" HorizontalAlignment="Center" Content="{i:T album.add_smart_album}" Command="{Binding AddCommand}" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{i:T album.no_smart_albums_found}" IsVisible="{Binding NoMatches}" Classes="sm muted"
+               TextWrapping="Wrap" TextAlignment="Center" Margin="16,24" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SmartAlbumItem">
+            <Button Classes="sidebar media" Classes.selected="{Binding IsSelected}" Command="{Binding ClickCommand}" c:RowMenu.Context="True">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                <Border Width="40" Height="40" Margin="0,0,8,0" ClipToBounds="True" CornerRadius="{DynamicResource RadiusBox}"
+                        Background="{DynamicResource BaseContent5Brush}" BorderBrush="{DynamicResource BaseContent5Brush}" BorderThickness="1">
+                  <Panel>
+                    <c:Icon Kind="folder-cog" Width="24" Height="24" />
+                    <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                  </Panel>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasCount}" Margin="4,0">
+                  <TextBlock Text="{Binding CountText}" />
+                </Border>
+                <c:IconButton Grid.Column="3" Classes="more" Icon="more" Size="Small" c:RowMenu.OnClick="True" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

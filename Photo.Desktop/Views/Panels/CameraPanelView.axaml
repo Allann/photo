@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.CameraPanelView"
+             x:DataType="vm:CameraPanelViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="40" Spacing="2" Margin="4,0">
+      <Button Classes="tab" Classes.active="{Binding IsCameraTab}" Content="{Binding CameraTabLabel}" Command="{Binding SetTabCommand}" CommandParameter="camera" VerticalAlignment="Center" />
+      <Button Classes="tab" Classes.active="{Binding IsLensTab}" Content="{Binding LensTabLabel}" Command="{Binding SetTabCommand}" CommandParameter="lens" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{i:T tooltip.not_found.camera_hint}" IsVisible="{Binding IsEmpty}" Classes="sm muted"
+               TextWrapping="Wrap" TextAlignment="Center" Margin="16,24" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Rows}" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             x:Class="Photo.Desktop.Views.Panels.SidebarNodeRow"
+             x:DataType="vm:SidebarNode">
+  <!-- sidebar-item: chevron, icon / stars, label, count and "more" menu. -->
+  <Button Classes="sidebar" Classes.compact="{Binding IsCompact}" Classes.selected="{Binding IsSelected}"
+          Command="{Binding ClickCommand}" c:RowMenu.Context="{Binding HasMenu}">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Margin="{Binding Indent, Converter={x:Static i:Conv.LeftMargin}}">
+      <c:IconButton Icon="arrow-right" Size="Small" IsVisible="{Binding HasChildren}"
+                    IconRotation="{Binding IsExpanded, Converter={x:Static i:Conv.ExpandedAngle}}"
+                    Command="{Binding ToggleExpandCommand}" />
+      <c:Icon Grid.Column="1" Kind="{Binding Icon}" Width="18" Height="18" Margin="4,0,8,0" IsVisible="{Binding HasIcon}" />
+      <ItemsControl Grid.Column="2" ItemsSource="{Binding StarSlots}" IsVisible="{Binding HasStars}" Margin="4,0,8,0" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="1" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:Boolean">
+            <c:Icon Kind="{Binding Converter={x:Static i:Conv.StarKind}}" Width="14" Height="14" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Grid.Column="3" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <Ellipse Grid.Column="4" Width="6" Height="6" Margin="4,0" Fill="{DynamicResource PrimaryBrush}" IsVisible="{Binding ShowDot}" />
+      <Border Grid.Column="5" Classes="badge" IsVisible="{Binding ShowCount}" Margin="4,0">
+        <TextBlock Text="{Binding DisplayCount}" />
+      </Border>
+      <c:IconButton Grid.Column="6" Classes="more" Icon="more" Size="Small" IsVisible="{Binding HasMenu}" c:RowMenu.OnClick="True" />
+    </Grid>
+  </Button>
+</UserControl>

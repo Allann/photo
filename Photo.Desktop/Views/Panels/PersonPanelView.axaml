@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.PersonPanelView"
+             x:DataType="vm:PersonPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <c:IconButton Icon="more" Size="Small" c:RowMenu.OnClick="True" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="panel-title" Text="{i:T sidebar.people}" />
+        <TextBlock Classes="panel-title" Text="{Binding PersonCount, StringFormat='({0:N0})'}" />
+      </StackPanel>
+    </DockPanel>
+    <c:SearchBox DockPanel.Dock="Top" Margin="4,0,4,8" Text="{Binding Search}" PlaceholderText="{i:T menu.person.search}" />
+    <!-- Indexing progress. -->
+    <Border DockPanel.Dock="Top" Classes="panel" Margin="4,0,4,8" Padding="8" IsVisible="{Binding IsIndexing}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="btn ghost" MinWidth="0" Height="28" Content="{i:T face_index.cancel}" Command="{Binding CancelIndexCommand}" />
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Text="{Binding IndexText}" FontSize="12" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding IndexDetail}" Classes="xs muted" TextWrapping="Wrap" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <!-- Resume incomplete indexing. -->
+    <Border DockPanel.Dock="Top" Classes="panel" Margin="4,0,4,8" Padding="8" IsVisible="{Binding ShowResumeBanner}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="btn primary" MinWidth="0" Height="28" Content="{i:T face_index.resume}" Command="{Binding IndexFacesCommand}" />
+        <TextBlock Text="{Binding IncompleteText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="16,24" IsVisible="{Binding IsEmpty}">
+      <TextBlock Text="{i:T tooltip.not_found.person}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock Text="{Binding IncompleteText}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding ShowResumeEmpty}" />
+      <Button Classes="btn primary" HorizontalAlignment="Center" Content="{i:T face_index.resume}" Command="{Binding IndexFacesCommand}" IsVisible="{Binding ShowResumeEmpty}" />
+    </StackPanel>
+    <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Persons}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:PersonItem">
+            <Button Classes="sidebar media" Classes.selected="{Binding IsSelected}" Command="{Binding ClickCommand}" c:RowMenu.Context="True">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True" Margin="0,0,8,0" Background="{DynamicResource BaseContent5Brush}">
+                  <Panel>
+                    <c:Icon Kind="user" Width="22" Height="22" Opacity="0.5" />
+                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                  </Panel>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasCount}" Margin="4,0">
+                  <TextBlock Text="{Binding CountText}" />
+                </Border>
+                <c:IconButton Grid.Column="3" Classes="more" Icon="more" Size="Small" c:RowMenu.OnClick="True" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

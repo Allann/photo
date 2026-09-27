@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.CalendarPanelView"
+             x:DataType="vm:CalendarPanelViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="40" Spacing="2" Margin="4,0">
+      <Button Classes="tab" Classes.active="{Binding IsYearsView}" Content="{i:T calendar.tabs.years}" Command="{Binding SetViewCommand}" CommandParameter="years" VerticalAlignment="Center" />
+      <Button Classes="tab" Classes.active="{Binding IsMonthsView}" Content="{i:T calendar.tabs.months}" Command="{Binding SetViewCommand}" CommandParameter="months" VerticalAlignment="Center" />
+      <Button Classes="tab" Classes.active="{Binding IsDaysView}" Content="{i:T calendar.tabs.days}" Command="{Binding SetViewCommand}" CommandParameter="days" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{i:T tooltip.not_found.calendar}" IsVisible="{Binding IsEmpty}" Classes="sm muted"
+               TextWrapping="Wrap" TextAlignment="Center" Margin="16,24" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <Panel>
+        <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsYearsView}" />
+        <ItemsControl ItemsSource="{Binding Cards}" IsVisible="{Binding IsCardsView}" Margin="4,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="248" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:HeatCard">
+              <Border Margin="2,4" Padding="4,4,4,8" CornerRadius="{DynamicResource RadiusBox}" BorderThickness="1"
+                      BorderBrush="{DynamicResource BaseContent5Brush}">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                  <Button Classes="sidebar compact" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Center" Padding="8,0"
+                          Content="{Binding Title}" Command="{Binding ClickCommand}" />
+                  <ItemsControl ItemsSource="{Binding Weekdays}" IsVisible="{Binding IsDaily}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" Width="32" FontSize="10" Classes="muted" TextAlignment="Center" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Columns="{Binding $parent[ItemsControl].((vm:HeatCard)DataContext).Columns}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:HeatCell">
+                        <Button Classes="heat" Margin="2" Classes.l1="{Binding IsL1}" Classes.l2="{Binding IsL2}" Classes.l3="{Binding IsL3}" Classes.l4="{Binding IsL4}"
+                                Classes.blank="{Binding IsBlank}" Classes.empty="{Binding IsEmptyCell}" Classes.current="{Binding IsCurrent}"
+                                Classes.selected="{Binding IsSelected}" RenderTransformOrigin="50%,50%"
+                                Content="{Binding Text}" Command="{Binding ClickCommand}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Panel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

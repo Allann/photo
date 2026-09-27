@@ -1,6 +1,6 @@
 # photo.Web
 
-Next.js 16 frontend for the Australian Photography Community Platform (APCP).
+Next.js 16 frontend for Talovyn Community.
 
 ## Running locally
 
@@ -23,6 +23,8 @@ The app is available at `http://localhost:3000`.
 ## Auth secrets
 
 `AUTH_SECRET` and `AUTH_KEYCLOAK_SECRET` are not injected by Aspire and must be set manually in `.env.local`. See `.env.local.example` for all required variables.
+
+The Keycloak `photo` realm — including the `photo-web` client and its dev secret — is seeded automatically on startup from `photo.AppHost/Realms/photo-realm.json`, so no manual realm setup is needed. `AUTH_KEYCLOAK_SECRET` must match the `photo-web` client secret in that file.
 
 ## Tech stack
 

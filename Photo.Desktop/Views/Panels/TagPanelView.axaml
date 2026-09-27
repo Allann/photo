@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.TagPanelView"
+             x:DataType="vm:TagPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <c:IconButton Icon="plus" Size="Small" Tooltip="{i:T menu.tag.new_group}" Command="{Binding NewGroupCommand}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="panel-title" Text="{i:T sidebar.tag}" />
+        <TextBlock Classes="panel-title" Text="{Binding TagCount, StringFormat='({0:N0})'}" />
+      </StackPanel>
+    </DockPanel>
+    <c:SearchBox DockPanel.Dock="Top" Margin="4,0,4,8" Text="{Binding Search}" PlaceholderText="{i:T menu.tag.search}" />
+    <TextBlock DockPanel.Dock="Top" Text="{i:T tooltip.not_found.tag}" IsVisible="{Binding IsEmpty}" Classes="sm muted"
+               TextWrapping="Wrap" TextAlignment="Center" Margin="16,24" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Rows}" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

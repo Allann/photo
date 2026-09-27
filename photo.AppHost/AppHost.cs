@@ -4,6 +4,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
     .WithPgAdmin()
+    .WithDataVolume()
     .AddDatabase("photo");
 
 var storage = builder.AddAzureStorage("storage")
@@ -11,9 +12,21 @@ var storage = builder.AddAzureStorage("storage")
 
 var blobs = storage.AddBlobs("blobs");
 
-var keycloak = builder.AddKeycloak("keycloak", 8080)
-    .WithEnvironment("KEYCLOAK_ADMIN", "admin")
-    .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin");
+// Admin credentials come from parameters (values in appsettings.json / user
+// secrets) per the Aspire Keycloak integration docs, and the photo realm —
+// clients, roles, disabled default required actions — is seeded on container
+// start from Realms/photo-realm.json.
+//
+// VERIFY_PROFILE must stay disabled in the realm: members have no lastName
+// (alias-only identity), and modern Keycloak otherwise rejects logins with
+// "Account is not fully set up". Realm edits only re-import onto an EMPTY
+// data volume — delete the keycloak volume to apply changes to the JSON.
+var keycloakAdminUsername = builder.AddParameter("keycloak-admin-username");
+var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
+
+var keycloak = builder.AddKeycloak("keycloak", 8080, keycloakAdminUsername, keycloakAdminPassword)
+    .WithDataVolume()
+    .WithRealmImport("./Realms");
 
 var keycloakHttp = keycloak.GetEndpoint("http");
 
@@ -28,13 +41,18 @@ var api = builder.AddProject<Projects.photo_Api>("api")
     .WithEnvironment("Keycloak__verify-token-audience", "false")
     .WithEnvironment("KeycloakAdmin__BaseUrl", keycloakHttp)
     .WithEnvironment("KeycloakAdmin__Realm", "photo")
-    .WithEnvironment("KeycloakAdmin__AdminUsername", "admin")
-    .WithEnvironment("KeycloakAdmin__AdminPassword", "admin")
+    .WithEnvironment("KeycloakAdmin__AdminUsername", keycloakAdminUsername)
+    .WithEnvironment("KeycloakAdmin__AdminPassword", keycloakAdminPassword)
     .WaitFor(postgres)
     .WaitFor(keycloak)
     .WithSwagger()
     .WithReDoc()
     .WithScalar();
+
+// Talovyn Desktop is the personal-library entry point into Talovyn Community. It is
+// an Avalonia executable, so it is hosted as an executable resource rather than
+// an ASP.NET Core project resource.
+builder.AddExecutable("desktop", "dotnet", "../Photo.Desktop", "run");
 
 // ─── Next.js web frontend ────────────────────────────────────────────────────
 // Aspire.Hosting.JavaScript runs `npm run dev` inside photo.Web/ and wires
@@ -46,6 +64,8 @@ var api = builder.AddProject<Projects.photo_Api>("api")
 // AUTH_SECRET and AUTH_KEYCLOAK_SECRET must be set in user secrets or .env.local:
 //   photo.Web/.env.local  ←  copy from photo.Web/.env.local.example and fill in secrets
 //
+// The dev script uses `next dev --webpack`: Turbopack (the Next 16 default)
+// triggers a kernel-driver BSOD (0x3B) on this dev machine.
 builder.AddNextJsApp("web", "../photo.Web", "dev")
     .WithHttpEndpoint(port: 3000, name: "http")
     .WithExternalHttpEndpoints()

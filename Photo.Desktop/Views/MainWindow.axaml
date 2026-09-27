@@ -1,0 +1,106 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Photo.Desktop.Controls"
+        xmlns:i="using:Photo.Desktop.Infrastructure"
+        xmlns:s="using:Photo.Desktop.Services"
+        xmlns:vm="using:Photo.Desktop.ViewModels"
+        xmlns:pvm="using:Photo.Desktop.ViewModels.Panels"
+        xmlns:v="using:Photo.Desktop.Views"
+        xmlns:p="using:Photo.Desktop.Views.Panels"
+        x:Class="Photo.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1280" Height="820" MinWidth="800" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://Photo.Desktop/Assets/icon.ico"
+        Background="{DynamicResource Base300Brush}"
+        Foreground="{DynamicResource BaseContent70Brush}"
+        Title="Talovyn Desktop">
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="pvm:LibraryPanelViewModel"><p:LibraryPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:AlbumPanelViewModel"><p:AlbumPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:SmartAlbumPanelViewModel"><p:SmartAlbumPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:SearchPanelViewModel"><p:SearchPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:CalendarPanelViewModel"><p:CalendarPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:TagPanelViewModel"><p:TagPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:PersonPanelViewModel"><p:PersonPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:LocationPanelViewModel"><p:LocationPanelView /></DataTemplate>
+    <DataTemplate DataType="pvm:CameraPanelViewModel"><p:CameraPanelView /></DataTemplate>
+  </Window.DataTemplates>
+
+  <Panel>
+    <Grid Name="MainGrid" ColumnDefinitions="Auto,4,*">
+        <!-- Left pane: sidebar rail + panel. -->
+        <Border Name="LeftPane" Margin="4,0,0,4" CornerRadius="{DynamicResource RadiusBox}" Background="{DynamicResource Base200Brush}">
+          <Grid ColumnDefinitions="64,*">
+            <!-- Sidebar rail. -->
+            <DockPanel Margin="0,8,0,8">
+              <c:IconButton DockPanel.Dock="Bottom" Icon="settings" Size="Large" HorizontalAlignment="Center"
+                            Tooltip="{i:T sidebar.settings}" Click="OnSettingsClick" />
+              <ItemsControl ItemsSource="{Binding SidebarButtons}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SidebarButton">
+                    <c:IconButton Icon="{Binding Icon}" Size="Large" HorizontalAlignment="Center"
+                                  IsSelected="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" IsVisible="{Binding IsVisible}"
+                                  Tooltip="{Binding TooltipKey, Converter={x:Static i:Conv.Translate}}"
+                                  ToolTip.Placement="Right"
+                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ClickSidebarCommand}"
+                                  CommandParameter="{Binding Index}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DockPanel>
+
+            <!-- Panel. -->
+            <Grid Grid.Column="1" Name="PanelArea" RowDefinitions="40,*,Auto,Auto" Margin="0,0,4,0"
+                  IsVisible="{Binding IsLeftPanelOpen}">
+              <Border Grid.RowSpan="4" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BaseContent5Brush}" Margin="-1,0,0,0" />
+              <!-- Library switcher. -->
+              <Button Name="LibraryButton" Classes="sidebar" MinHeight="32" Margin="4,4,0,0" HorizontalAlignment="Left"
+                      Padding="8,0" Click="OnLibraryButtonClick">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{Binding CurrentLibraryName}" MaxWidth="128" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <c:Icon Kind="arrow-down" Width="12" Height="12" Opacity="0.5" />
+                </StackPanel>
+              </Button>
+              <ContentControl Grid.Row="1" Content="{Binding ActivePanel}" Margin="4,0,0,0" />
+              <Border Grid.Row="2" Name="TraySplitter" Height="4" Classes="splitter" Cursor="SizeNorthSouth" Margin="-4,0,-4,0"
+                      IsVisible="{Binding Settings.CollectionTray.Expanded}"
+                      PointerPressed="OnSplitterPressed" PointerMoved="OnSplitterMoved" PointerReleased="OnSplitterReleased" />
+              <p:CollectionTrayView Grid.Row="3" Name="Tray" DataContext="{Binding CollectionTray}" />
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Splitter. -->
+        <Border Grid.Column="1" Name="LeftSplitter" Classes="splitter" Cursor="SizeWestEast" IsEnabled="{Binding IsLeftPanelOpen}"
+                PointerPressed="OnSplitterPressed" PointerMoved="OnSplitterMoved" PointerReleased="OnSplitterReleased" />
+
+        <!-- Content area. -->
+        <Panel Grid.Column="2">
+          <StackPanel IsVisible="{Binding DatabaseCorrupted, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:True}}"
+                      VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="32">
+            <TextBlock Text="{i:T library.database_corrupted}" FontSize="18" FontWeight="Medium" HorizontalAlignment="Center" />
+            <TextBlock Text="{i:T library.database_corrupted_hint}" Classes="sm dim" TextWrapping="Wrap" TextAlignment="Center" />
+          </StackPanel>
+          <!-- The wrapper carries the visibility so it binds against MainViewModel, not ContentView's own DataContext. -->
+          <Panel IsVisible="{Binding DatabaseCorrupted, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:False}}">
+            <v:ContentView Name="ContentView" DataContext="{Binding Content}" />
+          </Panel>
+        </Panel>
+    </Grid>
+
+    <!-- Library switching overlay. -->
+    <Border Background="{DynamicResource Base300_50Brush}" IsVisible="{Binding IsSwitchingLibrary}">
+      <ProgressBar IsIndeterminate="True" Width="160" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+
+    <!-- Toasts (ToastContainer.vue). -->
+    <c:ToastLayer />
+
+    <c:DialogHost Name="Dialogs" />
+  </Panel>
+</Window>

@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.SearchPanelView"
+             x:DataType="vm:SearchPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <c:IconButton Icon="more" Size="Small" c:RowMenu.OnClick="True" />
+      </StackPanel>
+      <TextBlock Classes="panel-title" Text="{i:T sidebar.search}" />
+    </DockPanel>
+    <TextBox Name="QueryBox" DockPanel.Dock="Top" Margin="4,0,4,8" Text="{Binding Query}" MinHeight="32" FontSize="13"
+             PlaceholderText="{i:T search.image_search_placeholder}" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120">
+      <TextBox.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding RunSearchCommand}" />
+      </TextBox.KeyBindings>
+      <TextBox.InnerRightContent>
+        <c:IconButton Icon="search" Size="Small" Command="{Binding RunSearchCommand}" Margin="0,0,2,0" />
+      </TextBox.InnerRightContent>
+    </TextBox>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding History}" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

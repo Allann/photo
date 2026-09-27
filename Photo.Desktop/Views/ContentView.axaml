@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels"
+             x:Class="Photo.Desktop.Views.ContentView"
+             x:DataType="vm:ContentViewModel"
+             Focusable="True">
+  <!-- Content.vue: title bar with toolbar, gallery / filmstrip / map, right panel and status bar. -->
+  <Panel Name="Root">
+    <Grid RowDefinitions="48,*,Auto">
+      <!-- Title + toolbar. -->
+      <Grid Name="TitleBar" ColumnDefinitions="*,Auto" Margin="8,0" IsVisible="{Binding !LibraryEmpty}">
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" ClipToBounds="True">
+          <c:IconButton Icon="nav-prev" Size="Medium" IsSelected="True" IsVisible="{Binding IsTempView}"
+                        Tooltip="{i:T toolbar.tooltip.back}" Click="OnBackClick" />
+          <Button Name="TitleIconButton" Classes="sidebar" Margin="0" Padding="2" MinHeight="0" IsVisible="{Binding TitleIcon, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  Click="OnTitleIconClick" IsHitTestVisible="{Binding IsTempView}">
+            <c:Icon Kind="{Binding TitleIcon}" Width="20" Height="20" />
+          </Button>
+          <StackPanel Name="Breadcrumb" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <!-- File type filter. -->
+          <Button Name="FileTypeButton" Classes="sidebar compact" Margin="0" Padding="6,0" Click="OnFileTypeClick"
+                  Classes.selected="{Binding HasFileTypeFilter}" IsEnabled="{Binding !IsFileTypeDisabled}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <c:Icon Kind="filter" Width="18" Height="18" />
+              <TextBlock Text="{Binding FileTypeSummary}" FontSize="13" VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Button>
+          <!-- Sort. -->
+          <Button Name="SortButton" Classes="sidebar compact" Margin="0" Padding="6,0" Click="OnSortClick"
+                  Classes.selected="{Binding IsSmartAlbumSortOverride}" IsEnabled="{Binding !IsSortDisabled}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <c:Icon Kind="{Binding SortIcon}" Width="18" Height="18" />
+              <TextBlock Name="SortLabel" FontSize="13" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <!-- Group. -->
+          <Button Name="GroupButton" Classes="sidebar compact" Margin="0" Padding="6,0" Click="OnGroupClick"
+                  Classes.selected="{Binding IsSmartAlbumGroupOverride}" IsEnabled="{Binding !IsGroupDisabled}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <c:Icon Kind="group" Width="18" Height="18" />
+              <TextBlock Name="GroupLabel" FontSize="13" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <StackPanel Orientation="Horizontal">
+            <c:Icon Kind="separator" Width="20" Height="20" Foreground="{DynamicResource BaseContent15Brush}" />
+            <Slider Width="80" Minimum="0" Maximum="100" Value="{Binding GridSizePosition}" Margin="8,0" VerticalAlignment="Center"
+                    IsEnabled="{Binding !IsMapView}" />
+            <c:IconButton Icon="{Binding GridStyleIcon}" IconRotation="{Binding GridStyleIconRotation}" Tooltip="{Binding GridStyleTooltip}"
+                          IsSelected="{Binding IsGridView}" Click="OnGridStyleClick" />
+            <c:IconButton Icon="layout-filmstrip" IconRotation="{Binding FilmstripIconRotation}" Tooltip="{i:T settings.grid.filmstrip_view.title}"
+                          IsSelected="{Binding IsFilmstripView}" Click="OnFilmstripClick" />
+            <c:IconButton Icon="map-default" Tooltip="{i:T sidebar.map}" IsSelected="{Binding IsMapView}" Click="OnMapClick" />
+            <c:Icon Kind="separator" Width="20" Height="20" Foreground="{DynamicResource BaseContent15Brush}" />
+            <c:IconButton Icon="selection" Tooltip="{i:T toolbar.filter.select_mode}" IsSelected="{Binding SelectMode}"
+                          IsEnabled="{Binding !IsSelectModeDisabled}" Click="OnSelectModeClick" />
+            <c:IconButton Icon="similar" Tooltip="{i:T toolbar.tooltip.open_dedup}" IsSelected="{Binding IsDedupPanelOpen}" Click="OnDedupClick" />
+            <c:IconButton Name="InfoButton" Icon="information" IsSelected="{Binding IsInfoPanelOpen}" Click="OnInfoClick" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <!-- Scan progress. -->
+      <ProgressBar Name="ScanProgress" Grid.Row="0" VerticalAlignment="Bottom" Height="2" MinHeight="2" Margin="0,0,0,2" IsVisible="False" Maximum="100" />
+
+      <!-- Body. -->
+      <Grid Grid.Row="1" Name="Body" ColumnDefinitions="*,Auto,Auto">
+        <Panel Name="MainArea">
+          <!-- Gallery + filmstrip preview. -->
+          <Grid Name="GalleryLayout">
+            <Panel Name="GridHost">
+              <c:VirtualGrid Name="Gallery" ClipToBounds="True" Focusable="False" />
+              <Canvas Name="HoverLayer" IsHitTestVisible="False" ClipToBounds="True" />
+              <!-- Filmstrip navigation arrows. -->
+              <Panel Name="FilmstripNav" IsVisible="False" IsHitTestVisible="False" Margin="4">
+                <Button Name="NavPrev" Classes="round-nav" HorizontalAlignment="Left" VerticalAlignment="Center" Click="OnNavPrev" IsHitTestVisible="True">
+                  <c:Icon Name="NavPrevIcon" Kind="arrow-left" Width="32" Height="32" />
+                </Button>
+                <Button Name="NavNext" Classes="round-nav" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnNavNext" IsHitTestVisible="True">
+                  <c:Icon Name="NavNextIcon" Kind="arrow-right" Width="32" Height="32" />
+                </Button>
+              </Panel>
+              <!-- Empty state. -->
+              <StackPanel Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="32" IsVisible="False">
+                <c:Icon Kind="photo" Width="48" Height="48" Opacity="0.2" />
+                <TextBlock Name="EmptyText" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Classes="dim" />
+                <TextBlock Name="EmptyHint" Classes="sm muted" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+              </StackPanel>
+            </Panel>
+            <Border Name="FilmstripGap" IsVisible="False" />
+            <Border Name="PreviewPane" Background="{DynamicResource Base200Brush}" ClipToBounds="True" IsVisible="False" />
+          </Grid>
+          <!-- Map. -->
+          <ContentControl Name="MapHost" IsVisible="False" />
+          <!-- Welcome (empty library). -->
+          <ContentControl Name="WelcomeHost" IsVisible="{Binding LibraryEmpty}" />
+          <!-- Quick view overlay. -->
+          <Border Name="QuickViewPane" Background="{DynamicResource Base200_95Brush}" IsVisible="False" ClipToBounds="True" />
+        </Panel>
+        <!-- Custom scrollbar. -->
+        <c:TimelineScrollBar Name="GalleryScroll" Grid.Column="1" Margin="0,0,2,0" />
+        <!-- Right panel splitter + panel. -->
+        <Grid Grid.Column="2" Name="RightArea" ColumnDefinitions="4,Auto" IsVisible="False">
+          <Border Name="RightSplitter" Classes="splitter" Cursor="SizeWestEast"
+                  PointerPressed="OnRightSplitterPressed" PointerMoved="OnRightSplitterMoved" PointerReleased="OnRightSplitterReleased" />
+          <ContentControl Grid.Column="1" Name="RightPanel" Margin="0,0,4,4" />
+        </Grid>
+      </Grid>
+
+      <!-- Status bar. -->
+      <Grid Grid.Row="2" Name="StatusBar" Height="32" ColumnDefinitions="*,Auto" Margin="8,0" IsVisible="{Binding Settings.Settings.ShowStatusBar}">
+        <StackPanel Name="StatusItems" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" ClipToBounds="True" />
+        <Border Grid.Column="1" Name="ScanBadge" CornerRadius="12" Padding="6,2" Background="{DynamicResource Base300Brush}" IsVisible="False" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <c:Icon Name="ScanIcon" Kind="update" Width="14" Height="14" Foreground="{DynamicResource PrimaryBrush}" />
+            <TextBlock Name="ScanText" FontSize="11" FontFamily="monospace" Foreground="{DynamicResource PrimaryBrush}" Opacity="0.7" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- Processing overlay. -->
+    <Border Background="{DynamicResource Base100_50Brush}" IsVisible="{Binding IsProcessing}" CornerRadius="{DynamicResource RadiusBox}">
+      <ProgressBar IsIndeterminate="True" Width="120" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+
+    <!-- Drop overlay (import files dragged from the OS). -->
+    <Border Name="DropOverlay" IsVisible="False" Background="{DynamicResource Base300_80Brush}" BorderBrush="{DynamicResource PrimaryBrush}"
+            BorderThickness="2" CornerRadius="{DynamicResource RadiusBox}" Margin="8" IsHitTestVisible="False">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+        <c:Icon Kind="download" Width="64" Height="64" Foreground="{DynamicResource PrimaryBrush}" />
+        <TextBlock Text="{i:T msgbox.drop_import.overlay}" FontSize="16" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

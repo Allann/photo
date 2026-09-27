@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             x:Class="Photo.Desktop.Views.Panels.AlbumTreeView"
+             x:DataType="vm:AlbumTreeViewModel">
+  <!-- AlbumList.vue + AlbumFolder.vue: albums with expandable folder trees. -->
+  <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+    <ItemsControl ItemsSource="{Binding VisibleAlbums}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:AlbumNode">
+          <StackPanel>
+            <Button Classes="sidebar media"
+                    Classes.selected="{Binding IsSelected}"
+                    Command="{Binding ClickCommand}"
+                    c:RowMenu.Context="True"
+                    DoubleTapped="OnAlbumDoubleTapped">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                <c:IconButton Icon="arrow-right" Size="Small"
+                              IconRotation="{Binding IsExpanded, Converter={x:Static i:Conv.ExpandedAngle}}"
+                              Command="{Binding ToggleCommand}" />
+                <!-- Cover / scan state. -->
+                <Border Grid.Column="1" Width="40" Height="40" Margin="2,0,8,0" ClipToBounds="True"
+                        CornerRadius="{DynamicResource RadiusBox}"
+                        Background="{DynamicResource BaseContent5Brush}"
+                        BorderBrush="{DynamicResource BaseContent5Brush}" BorderThickness="1">
+                  <Panel>
+                    <Button Classes="sidebar" Margin="0" Padding="0" MinHeight="0" IsVisible="{Binding IsScanning}"
+                            Command="{Binding ScanClickCommand}" ToolTip.Tip="{i:T toolbar.tooltip.scanning}"
+                            HorizontalContentAlignment="Center">
+                      <c:Icon Kind="update" Width="24" Height="24" Classes="spin" />
+                    </Button>
+                    <Button Classes="sidebar" Margin="0" Padding="0" MinHeight="0" IsVisible="{Binding IsPausedOrPartial}"
+                            Command="{Binding ScanClickCommand}" ToolTip.Tip="{i:T toolbar.tooltip.scan_paused}"
+                            HorizontalContentAlignment="Center">
+                      <c:Icon Kind="update-dot" Width="24" Height="24" />
+                    </Button>
+                    <Button Classes="sidebar" Margin="0" Padding="0" MinHeight="0" IsVisible="{Binding IsQueued}"
+                            Command="{Binding ScanClickCommand}" ToolTip.Tip="{i:T toolbar.tooltip.scan_queued}"
+                            HorizontalContentAlignment="Center">
+                      <c:Icon Kind="update" Width="24" Height="24" />
+                    </Button>
+                    <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding ShowCover}" />
+                    <c:Icon Kind="folders" Width="24" Height="24" IsVisible="{Binding ShowFallbackIcon}" />
+                  </Panel>
+                </Border>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center"
+                            Opacity="{Binding IsAccessible, Converter={x:Static i:Conv.DimIfFalse}}">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Description}" IsVisible="{Binding HasDescription}"
+                             Classes="xs muted" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Border Grid.Column="3" Classes="badge" IsVisible="{Binding HasCount}" Margin="4,0">
+                  <TextBlock Text="{Binding CountText}" />
+                </Border>
+                <c:IconButton Grid.Column="4" Classes="more" Icon="more" Size="Small"
+                              c:RowMenu.OnClick="True"
+                              IsVisible="{Binding ShowMenu}" />
+              </Grid>
+            </Button>
+            <!-- Folder tree. -->
+            <Border IsVisible="{Binding ShowFolders}" Margin="24,4,8,4" Padding="4"
+                    CornerRadius="{DynamicResource RadiusBox}"
+                    Background="{DynamicResource Base300_30Brush}"
+                    BorderBrush="{DynamicResource BaseContent5Brush}" BorderThickness="1">
+              <ItemsControl ItemsSource="{Binding Folders}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FolderNode">
+                    <Button Classes="sidebar compact" Margin="0"
+                            Classes.selected="{Binding IsSelected}"
+                            Command="{Binding ClickCommand}"
+                            c:RowMenu.Context="True"
+                            DoubleTapped="OnFolderDoubleTapped"
+                            Opacity="{Binding IsDimmed, Converter={x:Static i:Conv.DimIfTrue}}">
+                      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
+                            Margin="{Binding Indent, Converter={x:Static i:Conv.LeftMargin}}">
+                        <Panel Width="24">
+                          <c:IconButton Icon="arrow-right" Size="Small" IsVisible="{Binding CanExpand}"
+                                        IconRotation="{Binding IsExpanded, Converter={x:Static i:Conv.ExpandedAngle}}"
+                                        Command="{Binding ToggleCommand}" />
+                        </Panel>
+                        <c:Icon Grid.Column="1" Kind="{Binding FolderIcon}" Width="18" Height="18" Margin="2,0,6,0" />
+                        <Panel Grid.Column="2" />
+                        <TextBlock Grid.Column="3" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" FontSize="13" />
+                        <c:Icon Grid.Column="4" Kind="heart-fill" Width="12" Height="12" Margin="4,0"
+                                Foreground="{DynamicResource BaseContent30Brush}" IsVisible="{Binding IsFavorite}" />
+                        <Border Grid.Column="5" Classes="badge" IsVisible="{Binding HasFileCount}" Margin="4,0">
+                          <TextBlock Text="{Binding FileCountText}" />
+                        </Border>
+                        <c:IconButton Grid.Column="6" Classes="more" Icon="more" Size="Small"
+                                      c:RowMenu.OnClick="True"
+                                      IsVisible="{Binding ShowMenu}" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

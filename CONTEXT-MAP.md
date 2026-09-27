@@ -1,6 +1,6 @@
 # Context Map
 
-Nine bounded contexts cover the platform. System-wide ADRs live in `docs/adr/`; context-specific decisions live in `photo.Api/Features/<Context>/docs/adr/`.
+Nine hosted bounded contexts cover Talovyn Community. Talovyn Desktop's local `Library` module is separate from these contexts; its only planned connection is explicit selected-image upload through a narrow Community connection seam. System-wide ADRs live in `docs/adr/`; context-specific decisions live in `photo.Api/Features/<Context>/docs/adr/`.
 
 ## Contexts
 

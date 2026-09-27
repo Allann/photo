@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             xmlns:vm="using:Photo.Desktop.ViewModels.Panels"
+             xmlns:p="using:Photo.Desktop.Views.Panels"
+             x:Class="Photo.Desktop.Views.Panels.AlbumPanelView"
+             x:DataType="vm:AlbumPanelViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="40" Margin="4,0">
+      <c:IconButton DockPanel.Dock="Right" Icon="plus" Size="Small" Tooltip="{i:T menu.album.add}" Command="{Binding AddAlbumCommand}"
+                    IsVisible="{Binding !Tree.IsEmpty}" VerticalAlignment="Center" />
+      <TextBlock Classes="panel-title" Text="{Binding Header}" />
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="4,0,4,8" IsEnabled="{Binding !Tree.IsEmpty}">
+      <c:IconButton DockPanel.Dock="Right" Icon="{Binding Tree.FavoritesOnly, Converter={x:Static i:Conv.HeartKind}}" Size="Small"
+                    IsSelected="{Binding Tree.FavoritesOnly}" Tooltip="{i:T album.favorite_folders_only}"
+                    Command="{Binding Tree.ToggleFavoritesOnlyCommand}" Margin="4,0,0,0" VerticalAlignment="Center" />
+      <c:SearchBox Text="{Binding Tree.FolderSearch}" PlaceholderText="{i:T album.search_folders}" />
+    </DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="16,24" IsVisible="{Binding Tree.IsEmpty}">
+      <c:Icon Kind="folders" Width="48" Height="48" Opacity="0.3" />
+      <TextBlock Text="{i:T album.no_albums.description}" Classes="sm muted" TextWrapping="Wrap" TextAlignment="Center" />
+      <Button Classes="btn primary" HorizontalAlignment="Center" Content="{i:T menu.album.add}" Command="{Binding AddAlbumCommand}" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{i:T album.no_folders_found}" IsVisible="{Binding Tree.NoMatches}" Classes="sm muted"
+               TextWrapping="Wrap" TextAlignment="Center" Margin="16,24" />
+    <p:AlbumTreeView DataContext="{Binding Tree}" />
+  </DockPanel>
+</UserControl>

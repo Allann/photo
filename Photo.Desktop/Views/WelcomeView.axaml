@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Photo.Desktop.Controls"
+             xmlns:i="using:Photo.Desktop.Infrastructure"
+             x:Class="Photo.Desktop.Views.WelcomeView">
+  <!-- Welcome.vue: shown while the library has no albums. -->
+  <Panel>
+    <ComboBox Name="LanguageBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,24,0" MinWidth="120" />
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="760" Margin="24" Spacing="32">
+      <StackPanel HorizontalAlignment="Center" Spacing="12">
+        <Image Source="avares://Photo.Desktop/Assets/talovyn-logo-512.png" Width="160" Height="160" />
+        <TextBlock Text="Talovyn Desktop" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource BaseContent70Brush}" />
+        <TextBlock Text="{i:T settings.about.package.app_description}" Classes="sm muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+      </StackPanel>
+      <UniformGrid Columns="3">
+        <Border Classes="welcome-card">
+          <StackPanel Spacing="8">
+            <c:Icon Kind="folders" Width="20" Height="20" HorizontalAlignment="Left" />
+            <TextBlock Text="{i:T welcome.add_album_title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" />
+            <TextBlock Text="{i:T welcome.add_album_description}" Classes="xs muted" TextWrapping="Wrap" LineHeight="20" />
+            <Button Classes="btn primary" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnAddAlbum">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <c:Icon Kind="plus" Width="16" Height="16" />
+                <TextBlock Text="{i:T menu.album.add}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border Classes="welcome-card">
+          <StackPanel Spacing="8">
+            <c:Icon Kind="folder-cog" Width="20" Height="20" HorizontalAlignment="Left" />
+            <TextBlock Text="{i:T welcome.smart_album_title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" />
+            <TextBlock Text="{i:T welcome.smart_album_description}" Classes="xs muted" TextWrapping="Wrap" LineHeight="20" />
+          </StackPanel>
+        </Border>
+        <Border Classes="welcome-card">
+          <StackPanel Spacing="8">
+            <c:Icon Kind="bookmark" Width="20" Height="20" HorizontalAlignment="Left" />
+            <TextBlock Text="{i:T welcome.collection_title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" />
+            <TextBlock Text="{i:T welcome.collection_description}" Classes="xs muted" TextWrapping="Wrap" LineHeight="20" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+    </StackPanel>
+  </Panel>
+</UserControl>

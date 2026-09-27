@@ -1,0 +1,512 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Photo.Desktop.Controls">
+
+  <Styles.Resources>
+    <ResourceDictionary>
+
+      <!-- Ghost icon button (TButton). -->
+      <ControlTheme x:Key="{x:Type c:IconButton}" TargetType="c:IconButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_Border"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    MinWidth="{TemplateBinding ButtonSide}"
+                    MinHeight="{TemplateBinding ButtonSide}">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                <c:Icon Name="PART_Icon"
+                        Kind="{TemplateBinding Icon}"
+                        Width="{TemplateBinding IconSize}"
+                        Height="{TemplateBinding IconSize}"
+                        HorizontalAlignment="Center"
+                        RenderTransformOrigin="50%,50%">
+                  <c:Icon.RenderTransform>
+                    <RotateTransform Angle="{Binding IconRotation, RelativeSource={RelativeSource TemplatedParent}}" />
+                  </c:Icon.RenderTransform>
+                </c:Icon>
+                <TextBlock Name="PART_Label" Text="{TemplateBinding Label}" FontSize="10"
+                           HorizontalAlignment="Center"
+                           IsVisible="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ContentPresenter Content="{TemplateBinding Content}"
+                                  IsVisible="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+          <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+        </Style>
+        <Style Selector="^:selected">
+          <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+        </Style>
+        <Style Selector="^:selected /template/ c|Icon#PART_Icon">
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style Selector="^:disabled /template/ c|Icon#PART_Icon">
+          <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+        </Style>
+      </ControlTheme>
+
+      <!-- daisyUI btn / btn-primary / btn-error (t-button-*). -->
+      <ControlTheme x:Key="PhotoButton" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Base200Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BaseContent10Brush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="MinWidth" Value="80" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Background="{TemplateBinding Background}"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              CornerRadius="{TemplateBinding CornerRadius}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource Base300Brush}" />
+        </Style>
+        <Style Selector="^:pressed">
+          <Setter Property="RenderTransform" Value="scale(0.97)" />
+        </Style>
+        <Style Selector="^.primary">
+          <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryContentBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="^.primary:pointerover">
+          <Setter Property="Opacity" Value="0.9" />
+          <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="^.error">
+          <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource ErrorContentBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="^.error:pointerover">
+          <Setter Property="Opacity" Value="0.9" />
+          <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="^.ghost">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^.ghost:pointerover">
+          <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.4" />
+          <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Flat row button used by sidebar lists (sidebar-item). -->
+      <ControlTheme x:Key="SidebarItem" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Background="{TemplateBinding Background}"
+                              CornerRadius="{TemplateBinding CornerRadius}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+          <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+        </Style>
+        <Style Selector="^.selected">
+          <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="^.selected.inactive">
+          <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+          <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+        </Style>
+        <Style Selector="^.compact">
+          <Setter Property="MinHeight" Value="32" />
+        </Style>
+        <Style Selector="^.media">
+          <Setter Property="MinHeight" Value="48" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+        </Style>
+      </ControlTheme>
+
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Buttons default to the daisy look; IconButton and SidebarItem opt out by theme. -->
+  <Style Selector="Button.btn">
+    <Setter Property="Theme" Value="{StaticResource PhotoButton}" />
+  </Style>
+  <Style Selector="Button.sidebar">
+    <Setter Property="Theme" Value="{StaticResource SidebarItem}" />
+  </Style>
+
+  <!-- Text helpers (tailwind text-base-content/NN, text-xs/sm). -->
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+  </Style>
+  <Style Selector="TextBlock.xs">
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.sm">
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="TextBlock.lg">
+    <Setter Property="FontSize" Value="17" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="0.5" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+  <Style Selector="TextBlock.primary">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+  </Style>
+
+  <!-- Count badge (sidebar-item-count / badge-xs). -->
+  <Style Selector="Border.badge">
+    <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="MinHeight" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.badge > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Thumbnail badges (thumb-badge). -->
+  <Style Selector="Border.thumb-badge">
+    <Setter Property="Background" Value="#66000000" />
+    <Setter Property="BorderBrush" Value="#38FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Padding" Value="5,0" />
+  </Style>
+  <Style Selector="Border.thumb-badge TextBlock">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#F0FFFFFF" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.thumb-badge c|Icon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="#F0FFFFFF" />
+  </Style>
+
+  <!-- Panels. -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource Base200Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+  </Style>
+
+  <!-- Inputs (input utility: h-8, rounded, primary focus border). -->
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent15Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Primary50Brush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="TextBox:focus">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="TextBox /template/ TextBlock#PART_Watermark, TextBox /template/ TextBlock#PART_FloatingWatermark">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+
+  <!-- Popups, menus, tooltips follow the palette. -->
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource NeutralBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NeutralContentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="ContextMenu, MenuFlyoutPresenter">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent10Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+    <Setter Property="Padding" Value="4" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusField}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+  <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource Base200Brush}" />
+  </Style>
+  <Style Selector="MenuItem:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContentBrush}" />
+  </Style>
+  <Style Selector="MenuItem:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+  <Style Selector="MenuItem c|Icon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+  <Style Selector="Separator">
+    <Setter Property="Background" Value="{DynamicResource BaseContent10Brush}" />
+  </Style>
+
+  <Style Selector="CheckBox">
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent70Brush}" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent15Brush}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+  </Style>
+
+  <!-- Thin, rounded scrollbars. -->
+  <Style Selector="ScrollBar">
+    <Setter Property="AllowAutoHide" Value="True" />
+  </Style>
+
+  <Style Selector="ProgressBar">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource BaseContent10Brush}" />
+    <Setter Property="MinHeight" Value="4" />
+  </Style>
+
+  <Style Selector="Slider">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="GridSplitter:pointerover">
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+
+  <!-- Spinning icon (animate-spin). -->
+  <Style Selector="c|Icon.spin">
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    <Style.Animations>
+      <Animation Duration="0:0:1" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Row "more" buttons only show on hover or when the row is selected (group-hover). -->
+  <Style Selector="Button.sidebar c|IconButton.more">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Button.sidebar:pointerover c|IconButton.more, Button.sidebar.selected c|IconButton.more">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- Sidebar panel header (sidebar-panel-header). -->
+  <Style Selector="TextBlock.panel-title">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent50Brush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <!-- Section caption (text-[10px] uppercase tracking-widest). -->
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="1.5" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent30Brush}" />
+  </Style>
+
+  <!-- Drag splitters. -->
+  <Style Selector="Border.splitter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.splitter:pointerover, Border.splitter.dragging">
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.splitter:disabled">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- Toasts (daisyUI alert). -->
+  <Style Selector="Border.toast">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource BaseContentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent10Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.toast.success">
+    <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource SuccessContentBrush}" />
+  </Style>
+  <Style Selector="Border.toast.warning">
+    <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningContentBrush}" />
+  </Style>
+  <Style Selector="Border.toast.error">
+    <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource ErrorContentBrush}" />
+  </Style>
+
+  <!-- Calendar heat-map cells (CalendarMonthly / CalendarDaily). -->
+  <Style Selector="Button.heat">
+    <Setter Property="Theme" Value="{StaticResource SidebarItem}" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource BaseContent5Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent20Brush}" />
+  </Style>
+  <Style Selector="Button.heat.l1"><Setter Property="Background" Value="{DynamicResource BaseContent30Brush}" /></Style>
+  <Style Selector="Button.heat.l2"><Setter Property="Background" Value="{DynamicResource BaseContent40Brush}" /></Style>
+  <Style Selector="Button.heat.l3"><Setter Property="Background" Value="{DynamicResource BaseContent50Brush}" /></Style>
+  <Style Selector="Button.heat.l4"><Setter Property="Background" Value="{DynamicResource BaseContent60Brush}" /></Style>
+  <Style Selector="Button.heat:pointerover"><Setter Property="Background" Value="{DynamicResource BaseContent70Brush}" /></Style>
+  <Style Selector="Button.heat.blank"><Setter Property="Opacity" Value="0" /><Setter Property="IsHitTestVisible" Value="False" /></Style>
+  <Style Selector="Button.heat.empty"><Setter Property="RenderTransform" Value="scale(0.8)" /><Setter Property="Cursor" Value="Arrow" /></Style>
+  <Style Selector="Button.heat.empty:pointerover"><Setter Property="Background" Value="{DynamicResource BaseContent5Brush}" /></Style>
+  <Style Selector="Button.heat.current"><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="Button.heat.selected">
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    <Setter Property="RenderTransform" Value="scale(1.1)" />
+  </Style>
+
+  <!-- Header tabs (sidebar-header-tab). -->
+  <Style Selector="Button.tab">
+    <Setter Property="Theme" Value="{StaticResource SidebarItem}" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource BaseContent50Brush}" />
+  </Style>
+  <Style Selector="Button.tab.active">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Border.welcome-card">
+    <Setter Property="Margin" Value="6" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusBox}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BaseContent5Brush}" />
+    <Setter Property="Background" Value="{DynamicResource Base100_70Brush}" />
+  </Style>
+
+  <!-- Round overlay navigation buttons (filmstrip / quick view arrows). -->
+  <Style Selector="Button.round-nav">
+    <Setter Property="Theme" Value="{StaticResource SidebarItem}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Background" Value="{DynamicResource Base100_30Brush}" />
+  </Style>
+  <Style Selector="Button.round-nav:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Base100_70Brush}" />
+  </Style>
+
+  <!-- Panel action buttons (PanelActionButton.vue). -->
+  <Style Selector="Button.action.danger">
+    <Setter Property="Foreground" Value="{DynamicResource Error70Brush}" />
+  </Style>
+  <Style Selector="Button.action.danger:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    <Setter Property="Background" Value="{DynamicResource Error20Brush}" />
+  </Style>
+  <Style Selector="Button.action:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Base100Brush}" />
+  </Style>
+
+  <!-- Drop target highlight (album folders / collections while dragging gallery items). -->
+  <Style Selector="Button.sidebar.drop-target">
+    <Setter Property="Background" Value="{DynamicResource Primary20Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+  </Style>
+
+</Styles>

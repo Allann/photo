@@ -14,8 +14,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "APCP — Australian Photography Community",
-  description: "A platform for Australian photography communities.",
+  title: "Talovyn Community",
+  description: "Talovyn's community for Australian photographers.",
+  icons: {
+    icon: "/talovyn-mark-32.png",
+  },
 };
 
 export default function RootLayout({
