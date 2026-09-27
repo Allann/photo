@@ -47,7 +47,9 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
 
     private async Task<TaxonomyNodeResponse> CreateNodeAsync(HttpClient adminClient, string name, Guid? parentId = null)
     {
-        var slug = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}"[..12];
+        // Keep the random part intact: truncating "newparent-{guid}" to 12 chars left only
+        // 2 hex digits, so slugs collided (409) often enough to fail runs intermittently.
+        var slug = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}";
         var resp = await adminClient.PostAsJsonAsync("/admin/taxonomy/nodes",
             new CreateTaxonomyNodeRequest(name, slug, parentId));
         return (await resp.Content.ReadFromJsonAsync<TaxonomyNodeResponse>())!;
