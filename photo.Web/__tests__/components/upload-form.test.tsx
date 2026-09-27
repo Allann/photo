@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect, vi } from "vitest"
 import { UploadForm } from "@/components/upload-form"
+import type { Group } from "@/lib/types"
 
 function makeFile(name: string, type: string, sizeBytes: number): File {
   const content = new Uint8Array(sizeBytes)
@@ -55,5 +56,26 @@ describe("UploadForm", () => {
     const form = onSubmit.mock.calls[0][0] as FormData
     expect(form.get("shootingContext")).toBe("Fog at dawn")
     expect(form.get("photo")).toBeInstanceOf(File)
+  })
+
+  it("offers the Member's Groups and passes the Post choice with its flags", async () => {
+    const groups: Group[] = [
+      { id: "g1", name: "SEQ Bird Watchers", status: "Active", memberCount: 3, taxonomyPath: "SE Qld", taxonomyNodeIds: [], isMember: true },
+      { id: "g2", name: "Old Club", status: "Archived", memberCount: 0, taxonomyPath: "Qld", taxonomyNodeIds: [], isMember: true },
+    ]
+    const onSubmit = vi.fn().mockResolvedValue({ ok: true })
+    render(<UploadForm groups={groups} onSubmit={onSubmit} />)
+
+    const picker = screen.getByLabelText(/post to a group/i)
+    expect(screen.queryByRole("option", { name: "Old Club" })).not.toBeInTheDocument()
+    fireEvent.change(picker, { target: { value: "g1" } })
+    fireEvent.click(screen.getByLabelText(/request critique/i))
+    fireEvent.change(screen.getByLabelText(/photo/i), {
+      target: { files: [makeFile("photo.jpg", "image/jpeg", 1024)] },
+    })
+    fireEvent.click(screen.getByRole("button", { name: /share/i }))
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][1]).toEqual({ groupId: "g1", critiqueRequested: true, ownerApproved: false })
   })
 })

@@ -15,10 +15,11 @@ interface Props {
 export function PhotoCard({ post, imageSrc, onAppreciate, onPhotoClick }: Props) {
   return (
     <div className="group relative bg-zinc-900 overflow-hidden">
-      <div
-        className="relative overflow-hidden cursor-pointer"
+      <Link
+        href={`/post/${post.id}`}
+        className="relative block overflow-hidden cursor-pointer"
         style={{ aspectRatio: "4/3" }}
-        onClick={onPhotoClick}
+        onClick={onPhotoClick ? e => { e.preventDefault(); onPhotoClick() } : undefined}
       >
         <Image
           src={imageSrc}
@@ -33,7 +34,7 @@ export function PhotoCard({ post, imageSrc, onAppreciate, onPhotoClick }: Props)
             <ExifDisplay exif={post.exif} />
           </div>
         )}
-      </div>
+      </Link>
       <div className="px-3 py-2 flex items-center justify-between">
         <Link
           href={`/gallery/${post.memberId}`}

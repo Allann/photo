@@ -35,6 +35,14 @@ public sealed class Work
         return work;
     }
 
+    /// <summary>Adds a later Version, which becomes the current Version. Existing Posts keep theirs.</summary>
+    public WorkVersion AddVersion(IngestResult ingest, UtcTimestamp now)
+    {
+        var version = new WorkVersion(Id, _versions.Max(v => v.Number) + 1, ingest, now);
+        _versions.Add(version);
+        return version;
+    }
+
     public bool IsOwnedBy(MemberId member) => OwnerId == member;
 
     public void UpdateShootingContext(ShootingContext? shootingContext) => ShootingContext = shootingContext;

@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
-import type { Work } from "@/lib/types"
+import type { Post, Work } from "@/lib/types"
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -36,6 +36,40 @@ export async function updateShootingContext(workId: string, shootingContext: str
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ shootingContext }),
   })
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: undefined }
+}
+
+/** Posts one Version of the Member's Work (the current Version unless given) to a Group they belong to. */
+export async function createPost(
+  groupId: string,
+  workId: string,
+  flags: { ownerApproved: boolean; critiqueRequested: boolean },
+  versionId?: string
+): Promise<ActionResult<Post>> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/groups/${groupId}/posts`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ workId, versionId: versionId ?? null, ...flags }),
+  })
+  if (res.status === 403) return { ok: false, error: "You can only Post your own Works to Groups you belong to." }
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: (await res.json()) as Post }
+}
+
+/** Deletes the Member's own Post. The Work stays in their Studio. */
+export async function deletePost(postId: string): Promise<ActionResult> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/posts/${postId}`, { method: "DELETE", headers })
   if (!res.ok) return failure(res)
 
   revalidatePath("/studio")

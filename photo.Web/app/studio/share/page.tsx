@@ -1,11 +1,20 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
+import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { ShareWorkForm } from "@/components/share-work-form"
+import type { Group } from "@/lib/types"
 
-export default async function SharePage() {
+export default async function SharePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ group?: string }>
+}) {
   const session = await auth()
   if (!session) redirect("/api/auth/signin")
+
+  const { group } = await searchParams
+  const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
 
   return (
     <div className="min-h-screen bg-zinc-950">
@@ -15,7 +24,7 @@ export default async function SharePage() {
         <p className="text-sm text-zinc-500 mb-8">
           It becomes a Work in your Studio. Only you can see it until you Post it to a Group or Exhibit it.
         </p>
-        <ShareWorkForm />
+        <ShareWorkForm groups={groups} defaultGroupId={group} />
       </div>
     </div>
   )

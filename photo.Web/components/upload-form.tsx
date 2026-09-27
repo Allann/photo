@@ -1,21 +1,27 @@
 "use client"
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { PostToGroupFields, noPost, type PostChoice } from "@/components/post-to-group-fields"
+import type { Group } from "@/lib/types"
 
 const MAX_BYTES = 25 * 1024 * 1024
 
 export type SubmitResult = { ok: true } | { ok: false; error: string }
 
 interface Props {
-  onSubmit: (form: FormData) => Promise<SubmitResult>
+  /** Groups the Member belongs to; when given, the form also offers to Post the new Work. */
+  groups?: Group[]
+  defaultGroupId?: string
+  onSubmit: (form: FormData, post: PostChoice) => Promise<SubmitResult>
 }
 
-/** Shares a JPG as a new Work. Posting it to a Group is a separate step. */
-export function UploadForm({ onSubmit }: Props) {
+/** Shares a JPG as a new Work, and optionally Posts it to a Group straight away. */
+export function UploadForm({ groups = [], defaultGroupId, onSubmit }: Props) {
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [context, setContext] = useState("")
+  const [post, setPost] = useState<PostChoice>({ ...noPost, groupId: defaultGroupId ?? "" })
   const [submitting, setSubmitting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -48,7 +54,7 @@ export function UploadForm({ onSubmit }: Props) {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const result = await onSubmit(form)
+      const result = await onSubmit(form, post)
       if (!result.ok) setSubmitError(result.error)
     } finally {
       setSubmitting(false)
@@ -100,6 +106,10 @@ export function UploadForm({ onSubmit }: Props) {
           className="w-full bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm px-3 py-2 placeholder-zinc-600 focus:outline-none focus:border-zinc-500 resize-none"
         />
       </div>
+
+      {groups.length > 0 && (
+        <PostToGroupFields groups={groups} value={post} onChange={setPost} optional />
+      )}
 
       {submitError && (
         <p role="alert" className="text-sm text-red-400">{submitError}</p>

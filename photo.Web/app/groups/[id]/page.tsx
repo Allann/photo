@@ -51,8 +51,8 @@ export default function GroupPage() {
               {group.isMember ? (
                 <>
                   {group.status === "Active" && (
-                    <Link href="/studio" className="text-sm text-amber-500 hover:text-amber-400 transition-colors">
-                      + Post a Work
+                    <Link href={`/studio/share?group=${id}`} className="text-sm text-amber-500 hover:text-amber-400 transition-colors">
+                      + Post a photo
                     </Link>
                   )}
                   <button

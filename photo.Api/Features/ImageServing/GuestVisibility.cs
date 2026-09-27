@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using photo.Domain.Features.Works;
 using photo.Infrastructure.Data;
 
@@ -9,5 +10,5 @@ namespace photo.Api.Features.ImageServing;
 internal static class GuestVisibility
 {
     public static Task<bool> CanSeeVersionAsync(PhotoDbContext db, WorkId workId, VersionId versionId, CancellationToken ct) =>
-        Task.FromResult(false);
+        db.Posts.AnyAsync(p => p.VersionId == versionId && p.OwnerApproved, ct);
 }

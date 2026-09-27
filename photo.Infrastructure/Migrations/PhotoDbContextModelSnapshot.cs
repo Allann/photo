@@ -179,6 +179,53 @@ namespace photo.Infrastructure.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Posts.Post", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<bool>("CritiqueRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("critique_requested");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<bool>("OwnerApproved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("owner_approved");
+
+                    b.Property<DateTime>("PostedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.Property<Guid>("WorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("VersionId");
+
+                    b.HasIndex("WorkId");
+
+                    b.HasIndex("GroupId", "PostedAt");
+
+                    b.ToTable("post", (string)null);
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Taxonomy.ReparentProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,6 +596,33 @@ namespace photo.Infrastructure.Migrations
                     b.Navigation("Group");
 
                     b.Navigation("TaxonomyNode");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Posts.Post", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Groups.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Works.WorkVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Works.Work", null)
+                        .WithMany()
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Taxonomy.ReparentProposal", b =>

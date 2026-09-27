@@ -68,13 +68,17 @@ public static class WorkEndpoints
             .OrderByDescending(w => w.CreatedAt)
             .ToListAsync(ct);
 
-        return Results.Ok(works.Select(w => WorkResponse.From(w)).ToList());
+        var postCounts = await PostCountsAsync(db, works.Select(w => w.Id).ToList(), ct);
+        return Results.Ok(works.Select(w => WorkResponse.From(w, postCounts.GetValueOrDefault(w.Id))).ToList());
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var (work, error) = await LoadOwnedAsync(id, context, db, ct);
-        return error ?? Results.Ok(WorkResponse.From(work!));
+        if (error is not null) return error;
+
+        var postCounts = await PostCountsAsync(db, [work!.Id], ct);
+        return Results.Ok(WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id)));
     }
 
     private static async Task<IResult> Update(
@@ -91,8 +95,18 @@ public static class WorkEndpoints
         catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
 
         await db.SaveChangesAsync(ct);
-        return Results.Ok(WorkResponse.From(work));
+        var postCounts = await PostCountsAsync(db, [work.Id], ct);
+        return Results.Ok(WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id)));
     }
+
+    private static async Task<Dictionary<WorkId, int>> PostCountsAsync(
+        PhotoDbContext db, List<WorkId> workIds, CancellationToken ct) =>
+        (await db.Posts
+            .Where(p => workIds.Contains(p.WorkId))
+            .GroupBy(p => p.WorkId)
+            .Select(g => new { WorkId = g.Key, Count = g.Count() })
+            .ToListAsync(ct))
+        .ToDictionary(x => x.WorkId, x => x.Count);
 
     /// <summary>The Studio is owner-only: another Member's Work is 403, a missing one 404.</summary>
     internal static async Task<(Work? Work, IResult? Error)> LoadOwnedAsync(

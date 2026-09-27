@@ -4,7 +4,8 @@ import { auth } from "@/lib/auth"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { WorkCard } from "@/components/work-card"
-import type { Work } from "@/lib/types"
+import { PostWorkPanel } from "@/components/post-work-panel"
+import type { Group, Work } from "@/lib/types"
 
 // The Studio is private: only the signed-in owner's Works are ever listed here.
 export default async function StudioPage() {
@@ -13,6 +14,7 @@ export default async function StudioPage() {
 
   const works = await serverApi<Work[]>("/works/mine")
   if (!works) redirect("/api/auth/signin")
+  const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
 
   return (
     <div className="min-h-screen bg-zinc-950">
@@ -37,7 +39,9 @@ export default async function StudioPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {works.map(work => (
-              <WorkCard key={work.id} work={work} />
+              <WorkCard key={work.id} work={work}>
+                <PostWorkPanel work={work} groups={groups} />
+              </WorkCard>
             ))}
           </div>
         )}

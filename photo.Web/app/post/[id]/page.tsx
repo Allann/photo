@@ -1,0 +1,76 @@
+import Image from "next/image"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { auth } from "@/lib/auth"
+import { serverApi } from "@/lib/api/server"
+import { AuthHeader } from "@/components/layout/auth-header"
+import { PublicHeader } from "@/components/layout/public-header"
+import { ExifDisplay } from "@/components/exif-display"
+import { DeletePostButton } from "@/components/delete-post-button"
+import { getImageSrc } from "@/lib/image"
+import type { Post } from "@/lib/types"
+
+export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const session = await auth()
+  // Guests get 404 for a Post without Owner Approval, same as a missing one.
+  const post = await serverApi<Post>(`/posts/${id}`)
+  if (!post) notFound()
+
+  const isAuthor = session?.user?.id === post.memberId
+
+  return (
+    <div className="min-h-screen bg-zinc-950">
+      {session ? <AuthHeader /> : <PublicHeader />}
+      <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
+        <div className="relative w-full bg-zinc-900" style={{ aspectRatio: "3/2" }}>
+          <Image
+            src={getImageSrc(session ? post.masterId : post.thumbnailId)}
+            alt={`Photo by ${post.memberAlias}`}
+            fill
+            className="object-contain"
+            unoptimized
+            priority
+          />
+        </div>
+
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm text-zinc-300">
+              <Link href={`/gallery/${post.memberId}`} className="text-zinc-100 hover:text-amber-500">
+                {post.memberAlias}
+              </Link>
+              <span className="text-zinc-500"> in </span>
+              <Link href={`/groups/${post.groupId}`} className="text-zinc-100 hover:text-amber-500">
+                {post.groupName}
+              </Link>
+            </p>
+            <p className="text-xs text-zinc-500">
+              Version {post.versionNumber} · Posted{" "}
+              {new Date(post.postedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            {post.critiqueRequested && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">Critique requested</span>
+            )}
+            <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+              {post.ownerApproved ? "Visible to guests" : "Members only"}
+            </span>
+          </div>
+        </div>
+
+        {post.exif && <ExifDisplay exif={post.exif} />}
+
+        {post.shootingContext && (
+          <div>
+            <p className="text-xs uppercase tracking-wider text-zinc-500 mb-1">Shooting context</p>
+            <p className="text-sm text-zinc-300 whitespace-pre-line">{post.shootingContext}</p>
+          </div>
+        )}
+
+        {isAuthor && <DeletePostButton postId={post.id} groupId={post.groupId} />}
+      </div>
+    </div>
+  )
+}
