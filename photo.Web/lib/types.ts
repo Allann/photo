@@ -232,3 +232,13 @@ export interface Report {
   resolvedAt: string | null
   resolutionNote: string | null
 }
+
+/** A page of a taxonomy node's rolled-up feed, newest first. */
+export interface TaxonomyFeed {
+  slug: string
+  name: string
+  total: number
+  page: number
+  pageSize: number
+  posts: Post[]
+}

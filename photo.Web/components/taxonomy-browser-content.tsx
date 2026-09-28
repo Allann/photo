@@ -1,4 +1,5 @@
 "use client"
+import Link from "next/link"
 import { useState } from "react"
 import { useTaxonomyTree, useGroups } from "@/lib/api/taxonomy"
 import { TaxonomyTree } from "@/components/taxonomy-tree"
@@ -32,6 +33,11 @@ export function TaxonomyBrowserContent() {
         </aside>
 
         <main className="flex-1">
+          {activeNode && (
+            <Link href={`/feed/${activeNode.slug}`} className="inline-block mb-4 text-sm text-amber-500 hover:text-amber-400">
+              Photos from {activeNode.name} and everywhere within it →
+            </Link>
+          )}
           {!activeNode ? (
             <p className="text-sm text-zinc-500">Select a location or genre to see groups.</p>
           ) : groupsLoading ? (

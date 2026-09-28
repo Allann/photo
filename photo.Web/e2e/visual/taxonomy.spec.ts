@@ -18,6 +18,7 @@ test("guest browses the taxonomy and sees the Groups on a node", async ({ page }
   await expect(card).toBeVisible()
   await expect(card).toHaveAttribute("href", "/groups/g-seq-birds")
   await expect(card).toContainText("18 members")
+  await expect(page.getByRole("link", { name: /Photos from Birds and everywhere within it/ })).toHaveAttribute("href", "/feed/birds")
 })
 
 test("expanding a node reveals its children", async ({ page }) => {

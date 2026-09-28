@@ -54,3 +54,12 @@ public sealed record FollowUpEntryResponse(
 /// Paid Tier Members, who can open every entry.
 /// </summary>
 public sealed record FollowUpThreadResponse(Guid LatestPostId, bool SeesProgression, IReadOnlyList<FollowUpEntryResponse> Posts);
+
+/// <summary>A page of a taxonomy node's rolled-up feed, newest first.</summary>
+public sealed record TaxonomyFeedResponse(
+    string Slug,
+    string Name,
+    int Total,
+    int Page,
+    int PageSize,
+    IReadOnlyList<PostResponse> Posts);

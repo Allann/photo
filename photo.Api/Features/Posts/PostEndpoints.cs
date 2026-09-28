@@ -19,6 +19,7 @@ public static class PostEndpoints
         app.MapPost("/groups/{groupId:guid}/posts", Create).RequireAuthorization();
         app.MapGet("/groups/{groupId:guid}/posts", ListForGroup);
         app.MapGet("/posts/feed", Feed).RequireAuthorization();
+        app.MapGet("/taxonomy/{slug}/feed", TaxonomyFeed);
         app.MapGet("/posts/{id:guid}", Get);
         app.MapGet("/posts/{id:guid}/follow-ups", FollowUps);
         app.MapDelete("/posts/{id:guid}", Delete).RequireAuthorization();
@@ -98,6 +99,35 @@ public static class PostEndpoints
     /// Guests get 404 for anything they cannot open, as if it did not exist. A Member who cannot open an
     /// earlier Post of a Follow-up gets 403 with the latest Post's id, so the page can offer the Paid Tier prompt.
     /// </summary>
+    /// <summary>
+    /// Feed roll-up: Posts from every Group linked to this taxonomy node or any node below it, newest first.
+    /// Nodes without Groups pass their descendants' Posts straight through, and a Group linked to nodes in
+    /// both trees rolls up through each. Guests see Owner Approved Posts only; Follow-up visibility applies.
+    /// </summary>
+    private static async Task<IResult> TaxonomyFeed(
+        string slug, int? page, int? pageSize, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var nodes = await db.TaxonomyNodes.ToListAsync(ct);
+        var root = nodes.FirstOrDefault(n => n.Slug.Value == slug);
+        if (root is null) return Results.NotFound();
+
+        var nodeIds = nodes
+            .Where(n => n.Id == root.Id || n.Path.Value.StartsWith(root.Path.Value + "/", StringComparison.Ordinal))
+            .Select(n => n.Id)
+            .ToList();
+        var groupIds = db.GroupTaxonomies.Where(l => nodeIds.Contains(l.TaxonomyNodeId)).Select(l => l.GroupId);
+
+        var viewer = await PostViewer.FromAsync(context, db, ct);
+        var posts = db.Posts.Where(p => groupIds.Contains(p.GroupId)).OpenableBy(db, viewer);
+
+        var size = Math.Clamp(pageSize ?? 24, 1, 100);
+        var number = Math.Max(page ?? 1, 1);
+        var total = await posts.CountAsync(ct);
+        var items = await Query(db, posts, viewer.MemberId).Skip((number - 1) * size).Take(size).ToListAsync(ct);
+
+        return Results.Ok(new TaxonomyFeedResponse(root.Slug.Value, root.Name, total, number, size, items));
+    }
+
     private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var pid = new PostId(id);
