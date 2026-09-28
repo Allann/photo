@@ -73,6 +73,7 @@ app.MapGroupEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
 app.MapCritiqueEndpoints();
+app.MapCritiqueCriteriaEndpoints();
 app.MapGalleryEndpoints();
 app.MapImageEndpoints();
 
