@@ -28,6 +28,7 @@ builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 builder.Services.AddAuthorization();
 builder.Services.AddHostedService<GalleryLapseWorker>();
+builder.Services.AddHostedService<GroupLifecycleWorker>();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -72,6 +73,7 @@ app.MapTaxonomyEndpoints();
 app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();
 app.MapGroupAdminEndpoints();
+app.MapGroupLifecycleEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
 app.MapCritiqueEndpoints();

@@ -52,6 +52,12 @@ internal sealed class GroupConfiguration : IEntityTypeConfiguration<Group>
     }
 }
 
+internal sealed class ActiveGroupConfiguration : IEntityTypeConfiguration<ActiveGroup>
+{
+    public void Configure(EntityTypeBuilder<ActiveGroup> builder) =>
+        builder.Property(g => g.BelowThresholdSince).HasColumnName("below_threshold_since");
+}
+
 internal sealed class DormantGroupConfiguration : IEntityTypeConfiguration<DormantGroup>
 {
     public void Configure(EntityTypeBuilder<DormantGroup> builder)

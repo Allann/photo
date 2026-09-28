@@ -681,6 +681,10 @@ namespace photo.Infrastructure.Migrations
                 {
                     b.HasBaseType("photo.Domain.Features.Groups.Group");
 
+                    b.Property<DateOnly?>("BelowThresholdSince")
+                        .HasColumnType("date")
+                        .HasColumnName("below_threshold_since");
+
                     b.HasDiscriminator().HasValue("active");
                 });
 

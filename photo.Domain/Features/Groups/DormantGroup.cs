@@ -18,6 +18,10 @@ public class DormantGroup : Group
     public ActiveGroup Reactivate() =>
         new ActiveGroup(Id, Name, MemberThreshold, CreatedBy, CreatedAt);
 
+    /// <summary>The daily lifecycle check: a Dormant Group whose membership recovers becomes Active again.</summary>
+    public Group CheckMembership(int memberCount) =>
+        memberCount >= MemberThreshold.Value ? Reactivate() : this;
+
     public ArchivedGroup Archive(MemberId archivedBy, UtcTimestamp archivedAt) =>
         new ArchivedGroup(Id, Name, MemberThreshold, CreatedBy, CreatedAt, DormantSince, archivedBy, archivedAt);
 }

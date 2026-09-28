@@ -9,8 +9,20 @@ namespace photo.Api.Features.Groups;
 
 public sealed record GroupAdminResponse(Guid MemberId, string Alias, DateTime AppointedAt);
 
-/// <summary>A Group as the Site Admin oversees it; <see cref="HasGroupAdmin"/> false flags an unmoderated Group.</summary>
-public sealed record AdminGroupResponse(Guid Id, string Name, string Status, IReadOnlyList<GroupAdminResponse> Admins, bool HasGroupAdmin);
+/// <summary>
+/// A Group as the Site Admin oversees it, with its lifecycle status. <see cref="HasGroupAdmin"/> false flags an
+/// unmoderated Group; <see cref="BelowThresholdSince"/> shows an Active Group's dormancy timer.
+/// </summary>
+public sealed record AdminGroupResponse(
+    Guid Id,
+    string Name,
+    string Status,
+    int MemberCount,
+    int MemberThreshold,
+    DateOnly? BelowThresholdSince,
+    DateOnly? DormantSince,
+    IReadOnlyList<GroupAdminResponse> Admins,
+    bool HasGroupAdmin);
 
 /// <summary>A former Group Admin who has renewed the Paid Tier: the Site Admin may re-appoint them in one step.</summary>
 public sealed record GroupAdminRenewalResponse(Guid GroupId, string GroupName, Guid MemberId, string Alias, DateTime LapsedAt);
@@ -32,6 +44,9 @@ public static class GroupAdminEndpoints
     private static async Task<IResult> List(bool? withoutGroupAdmin, PhotoDbContext db, CancellationToken ct)
     {
         var groups = await db.Groups.ToListAsync(ct);
+        var memberCounts = await db.GroupMemberships.GroupBy(m => m.GroupId)
+            .Select(g => new { GroupId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
         var admins = await (from a in db.GroupAdmins
                             join u in db.Users on a.MemberId equals u.Id
                             select new { a.GroupId, u.Id, Alias = u.DisplayName.Value, a.AppointedAt }).ToListAsync(ct);
@@ -41,7 +56,16 @@ public static class GroupAdminEndpoints
             {
                 var theirs = admins.Where(a => a.GroupId == g.Id)
                     .Select(a => new GroupAdminResponse(a.Id.Id, a.Alias, a.AppointedAt.Value)).ToList();
-                return new AdminGroupResponse(g.Id.Id, g.Name.Value, GroupEndpoints.StatusOf(g), theirs, theirs.Count > 0);
+                return new AdminGroupResponse(
+                    g.Id.Id,
+                    g.Name.Value,
+                    GroupEndpoints.StatusOf(g),
+                    memberCounts.GetValueOrDefault(g.Id),
+                    g.MemberThreshold.Value,
+                    (g as ActiveGroup)?.BelowThresholdSince,
+                    g switch { DormantGroup d => d.DormantSince, ArchivedGroup a => a.DormantSince, _ => null },
+                    theirs,
+                    theirs.Count > 0);
             })
             .Where(g => withoutGroupAdmin != true || !g.HasGroupAdmin)
             .OrderBy(g => g.HasGroupAdmin)
@@ -66,6 +90,7 @@ public static class GroupAdminEndpoints
         // Re-appointing a renewed former Group Admin settles their renewal prompt.
         await db.LapsedGroupAdmins.Where(l => l.GroupId == gid && l.MemberId == mid).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
+        await GroupLifecycle.ReactivateIfDormantAsync(db, group, ct);
         return Results.NoContent();
     }
 
