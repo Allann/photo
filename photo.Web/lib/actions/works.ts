@@ -105,6 +105,26 @@ export async function setAppreciation(postId: string, appreciated: boolean): Pro
   return { ok: true, value: undefined }
 }
 
+/** Submits the Member's one Critique on a Post that requested Critique. */
+export async function submitCritique(
+  postId: string,
+  critique: { scores: { criterion: string; score: number }[]; text: string }
+): Promise<ActionResult> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/posts/${postId}/critiques`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(critique),
+  })
+  if (res.status === 409) return { ok: false, error: "You have already Critiqued this Post." }
+  if (!res.ok) return failure(res)
+
+  revalidatePath(`/post/${postId}`)
+  return { ok: true, value: undefined }
+}
+
 /** Exhibits (or un-Exhibits) a Work in the Member Gallery. Free Tier Members may Exhibit up to 10 Works. */
 export async function setExhibited(workId: string, exhibited: boolean): Promise<ActionResult> {
   const headers = await authHeader()

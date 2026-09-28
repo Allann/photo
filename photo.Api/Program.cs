@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using photo.Api;
 using photo.Api.Features.Auth;
+using photo.Api.Features.Critique;
 using photo.Api.Features.Groups;
 using photo.Api.Features.Health;
 using photo.Api.Features.Identity;
@@ -71,6 +72,7 @@ app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
+app.MapCritiqueEndpoints();
 app.MapGalleryEndpoints();
 app.MapImageEndpoints();
 

@@ -100,6 +100,10 @@ public static class PostEndpoints
         return Results.Ok(post);
     }
 
+    /// <summary>Whether the viewer may see the Post: guests only see Owner Approved Posts. <paramref name="viewer"/> is null for guests.</summary>
+    internal static Task<bool> IsVisibleAsync(PhotoDbContext db, PostId id, MemberId? viewer, CancellationToken ct) =>
+        db.Posts.AnyAsync(p => p.Id == id && (viewer != null || p.OwnerApproved), ct);
+
     /// <summary>The owner deletes their Post. The Work and its Versions are kept.</summary>
     private static async Task<IResult> Delete(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
@@ -192,6 +196,7 @@ public static class PostEndpoints
             p.OwnerApproved,
             db.Appreciations.Count(a => a.PostId == p.Id),
             viewer != null && db.Appreciations.Any(a => a.PostId == p.Id && a.MemberId == viewer),
+            db.Critiques.Count(c => c.PostId == p.Id),
             new ExifResponse(v.Exif.ShutterSpeed, v.Exif.Aperture, v.Exif.Iso, v.Exif.FocalLength,
                 v.Exif.Make, v.Exif.Model, v.Exif.DateShot),
             p.PostedAt.Value);

@@ -23,6 +23,125 @@ namespace photo.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("photo.Domain.Features.Critiques.Critique", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CriticId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("critic_id");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CriticId");
+
+                    b.HasIndex("PostId", "CriticId")
+                        .IsUnique();
+
+                    b.ToTable("critique", (string)null);
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Critiques.CritiqueCriterion", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("critique_criterion", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "exposure",
+                            Label = "Exposure",
+                            SortOrder = 1,
+                            Type = "technical"
+                        },
+                        new
+                        {
+                            Code = "focus_sharpness",
+                            Label = "Focus & Sharpness",
+                            SortOrder = 2,
+                            Type = "technical"
+                        },
+                        new
+                        {
+                            Code = "depth_of_field",
+                            Label = "Depth of Field",
+                            SortOrder = 3,
+                            Type = "technical"
+                        },
+                        new
+                        {
+                            Code = "post_processing",
+                            Label = "Post-processing",
+                            SortOrder = 4,
+                            Type = "technical"
+                        },
+                        new
+                        {
+                            Code = "composition",
+                            Label = "Composition",
+                            SortOrder = 5,
+                            Type = "subjective"
+                        },
+                        new
+                        {
+                            Code = "impact",
+                            Label = "Impact",
+                            SortOrder = 6,
+                            Type = "subjective"
+                        },
+                        new
+                        {
+                            Code = "light",
+                            Label = "Light",
+                            SortOrder = 7,
+                            Type = "subjective"
+                        },
+                        new
+                        {
+                            Code = "storytelling_subject",
+                            Label = "Storytelling / Subject",
+                            SortOrder = 8,
+                            Type = "subjective"
+                        });
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Groups.Group", b =>
                 {
                     b.Property<Guid>("Id")
@@ -573,6 +692,56 @@ namespace photo.Infrastructure.Migrations
                     b.HasIndex("ReviewedBy");
 
                     b.HasDiscriminator().HasValue("rejected");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Critiques.Critique", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CriticId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Posts.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("photo.Domain.Features.Critiques.CriterionScore", "_scores", b1 =>
+                        {
+                            b1.Property<Guid>("critique_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("CriterionCode")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("criterion_code");
+
+                            b1.Property<int>("Score")
+                                .HasColumnType("integer")
+                                .HasColumnName("score");
+
+                            b1.HasKey("critique_id", "CriterionCode");
+
+                            b1.HasIndex("CriterionCode");
+
+                            b1.ToTable("critique_score", null, t =>
+                                {
+                                    t.HasCheckConstraint("ck_critique_score_range", "score BETWEEN 0 AND 10");
+                                });
+
+                            b1.HasOne("photo.Domain.Features.Critiques.CritiqueCriterion", null)
+                                .WithMany()
+                                .HasForeignKey("CriterionCode")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("critique_id");
+                        });
+
+                    b.Navigation("_scores");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Groups.Group", b =>

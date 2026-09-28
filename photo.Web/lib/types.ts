@@ -80,6 +80,7 @@ export interface Post {
   ownerApproved: boolean
   appreciationCount: number
   appreciatedByViewer: boolean
+  critiqueCount: number
   exif: ExifData | null
   postedAt: string
 }
@@ -104,4 +105,37 @@ export interface Gallery {
   page: number
   pageSize: number
   works: GalleryWork[]
+}
+
+export type CriterionType = "technical" | "subjective"
+
+/** One dimension a Critique is scored on, 0–10. */
+export interface CritiqueCriterion {
+  code: string
+  label: string
+  type: CriterionType
+  sortOrder: number
+}
+
+export interface CritiqueScore {
+  criterion: string
+  label: string
+  type: CriterionType
+  score: number
+}
+
+export interface Critique {
+  id: string
+  postId: string
+  criticId: string
+  criticAlias: string
+  text: string | null
+  scores: CritiqueScore[]
+  submittedAt: string
+}
+
+export interface CritiqueAggregate {
+  postId: string
+  critiqueCount: number
+  criteria: { criterion: string; label: string; type: CriterionType; mean: number; count: number }[]
 }

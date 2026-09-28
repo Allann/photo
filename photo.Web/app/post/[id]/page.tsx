@@ -7,8 +7,10 @@ import { PublicHeader } from "@/components/layout/public-header"
 import { ExifDisplay } from "@/components/exif-display"
 import { DeletePostButton } from "@/components/delete-post-button"
 import { AppreciateButton } from "@/components/appreciate-button"
+import { CritiquePanel } from "@/components/critique-panel"
+import { CritiqueAggregatePanel, CritiqueList } from "@/components/critique-summary"
 import { getImageSrc } from "@/lib/image"
-import type { Post } from "@/lib/types"
+import type { Critique, CritiqueAggregate, CritiqueCriterion, Post } from "@/lib/types"
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -18,6 +20,16 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   if (!post) notFound()
 
   const isAuthor = session?.user?.id === post.memberId
+  const showCritique = post.critiqueRequested || post.critiqueCount > 0
+  const [aggregate, critiques] = showCritique
+    ? await Promise.all([
+        serverApi<CritiqueAggregate>(`/posts/${id}/critiques/aggregate`),
+        serverApi<Critique[]>(`/posts/${id}/critiques`),
+      ])
+    : [null, null]
+  const canCritique =
+    !!session && !isAuthor && post.critiqueRequested && !critiques?.some(c => c.criticId === session.user?.id)
+  const criteria = canCritique ? await serverApi<CritiqueCriterion[]>("/critique-criteria") : null
 
   return (
     <div className="min-h-screen bg-zinc-950">
@@ -82,6 +94,23 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             <p className="text-xs uppercase tracking-wider text-zinc-500 mb-1">Shooting context</p>
             <p className="text-sm text-zinc-300 whitespace-pre-line">{post.shootingContext}</p>
           </div>
+        )}
+
+        {showCritique && (
+          <section className="pt-4 border-t border-zinc-800 space-y-6">
+            <h2 className="text-sm font-medium text-zinc-100">Critique</h2>
+            {aggregate && <CritiqueAggregatePanel aggregate={aggregate} />}
+            {critiques && <CritiqueList critiques={critiques} />}
+            {criteria && criteria.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-sm text-zinc-200">Your Critique</h3>
+                <CritiquePanel postId={post.id} criteria={criteria} />
+              </div>
+            )}
+            {!session && post.critiqueRequested && (
+              <p className="text-xs text-zinc-500">Sign in to Critique this Post.</p>
+            )}
+          </section>
         )}
 
         {isAuthor && <DeletePostButton postId={post.id} groupId={post.groupId} />}

@@ -23,5 +23,6 @@ public sealed record PostResponse(
     bool OwnerApproved,
     int AppreciationCount,
     bool AppreciatedByViewer,
+    int CritiqueCount,
     ExifResponse Exif,
     DateTime PostedAt);
