@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using photo.Api.Features.Groups;
 using photo.Api.Features.Posts;
 using photo.Api.Features.Shared;
 using photo.Domain.Features.Critiques;
@@ -19,7 +20,7 @@ public static class CritiqueEndpoints
         app.MapGet("/posts/{id:guid}/critiques", List);
         app.MapGet("/posts/{id:guid}/critiques/aggregate", Aggregate);
         app.MapDelete("/admin/groups/{groupId:guid}/posts/{postId:guid}/critiques/{critiqueId:guid}", Remove)
-            .RequireAuthorization(p => p.RequireRole("GroupAdmin", "SiteAdmin"));
+            .RequireAuthorization();
 
         return app;
     }
@@ -101,10 +102,7 @@ public static class CritiqueEndpoints
                 a.Criterion.Code, a.Criterion.Label, a.Criterion.Type.Code, Math.Round(a.Mean, 2), a.Count))
             .ToList();
 
-    /// <summary>
-    /// A Group Admin removes an abusive Critique from a Post in their Group, with the same
-    /// "their Group" rule as removing a Post; a Site Admin may remove from any Group.
-    /// </summary>
+    /// <summary>A Group Admin removes an abusive Critique from a Post in their Group; a Site Admin from any Group.</summary>
     private static async Task<IResult> Remove(
         Guid groupId, Guid postId, Guid critiqueId, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
@@ -112,9 +110,7 @@ public static class CritiqueEndpoints
         if (memberId is null) return Results.Unauthorized();
 
         var gid = new GroupId(groupId);
-        if (!context.User.IsInRole("SiteAdmin")
-            && !await db.GroupMemberships.AnyAsync(m => m.GroupId == gid && m.MemberId == memberId, ct))
-            return Results.Forbid();
+        if (!await GroupAdminEndpoints.CanModerateAsync(context, db, gid, ct)) return Results.Forbid();
 
         var pid = new PostId(postId);
         if (!await db.Posts.AnyAsync(p => p.Id == pid && p.GroupId == gid, ct)) return Results.NotFound();

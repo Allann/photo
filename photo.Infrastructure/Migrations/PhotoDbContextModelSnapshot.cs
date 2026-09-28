@@ -185,6 +185,27 @@ namespace photo.Infrastructure.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Groups.GroupAdmin", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("AppointedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("appointed_at");
+
+                    b.HasKey("GroupId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("group_admin", (string)null);
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Groups.GroupMembership", b =>
                 {
                     b.Property<Guid>("GroupId")
@@ -240,6 +261,27 @@ namespace photo.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("group_taxonomy", (string)null);
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Groups.LapsedGroupAdmin", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("LapsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lapsed_at");
+
+                    b.HasKey("GroupId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("group_admin_lapse", (string)null);
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Identity.AppUser", b =>
@@ -804,6 +846,21 @@ namespace photo.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Groups.GroupAdmin", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Groups.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Groups.GroupMembership", b =>
                 {
                     b.HasOne("photo.Domain.Features.Groups.Group", null)
@@ -842,6 +899,21 @@ namespace photo.Infrastructure.Migrations
                     b.Navigation("Group");
 
                     b.Navigation("TaxonomyNode");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Groups.LapsedGroupAdmin", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Groups.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Posts.Appreciation", b =>

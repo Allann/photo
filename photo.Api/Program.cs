@@ -71,6 +71,7 @@ app.MapMemberTierEndpoints();
 app.MapTaxonomyEndpoints();
 app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();
+app.MapGroupAdminEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
 app.MapCritiqueEndpoints();

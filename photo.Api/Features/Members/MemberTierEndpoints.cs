@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Api.Features.Auth;
+using photo.Api.Features.Groups;
 using photo.Domain.Features.Identity;
 using photo.Domain.Features.Shared;
 using photo.Infrastructure.Data;
@@ -25,20 +26,25 @@ public static class MemberTierEndpoints
     private static Task<IResult> Grant(Guid id, PhotoDbContext db, CancellationToken ct) =>
         Change(id, db, (user, now) => user.GrantPaidTier(now), ct);
 
+    /// <summary>Group Admin appointments end at once (ADR-0010); the gallery gets its 30-day grace.</summary>
     private static Task<IResult> Remove(Guid id, PhotoDbContext db, CancellationToken ct) =>
-        Change(id, db, (user, now) => user.RemovePaidTier(now), ct);
+        Change(id, db, (user, now) => user.RemovePaidTier(now), ct,
+            (user, now) => GroupAdminEndpoints.LapseAppointmentsAsync(db, user.Id, now, ct));
 
     private static async Task<IResult> Change(
         Guid id,
         PhotoDbContext db,
         Action<AppUser, UtcTimestamp> change,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<AppUser, UtcTimestamp, Task>? alsoDo = null)
     {
         var memberId = new MemberId(id);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
         if (user is null) return Results.NotFound();
 
-        change(user, new UtcTimestamp(DateTime.UtcNow));
+        var now = new UtcTimestamp(DateTime.UtcNow);
+        change(user, now);
+        if (alsoDo is not null) await alsoDo(user, now);
         await db.SaveChangesAsync(ct);
 
         return Results.Ok(AuthEndpoints.ToResponse(user));

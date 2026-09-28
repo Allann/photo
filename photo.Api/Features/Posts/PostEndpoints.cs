@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using photo.Api.Features.Groups;
 using photo.Api.Features.Shared;
 using photo.Api.Features.Works;
 using photo.Domain.Features.Groups;
@@ -23,8 +24,7 @@ public static class PostEndpoints
         app.MapDelete("/posts/{id:guid}", Delete).RequireAuthorization();
         app.MapPost("/posts/{id:guid}/appreciation", Appreciate).RequireAuthorization();
         app.MapDelete("/posts/{id:guid}/appreciation", Unappreciate).RequireAuthorization();
-        app.MapDelete("/admin/groups/{groupId:guid}/posts/{postId:guid}", Remove)
-            .RequireAuthorization(p => p.RequireRole("GroupAdmin", "SiteAdmin"));
+        app.MapDelete("/admin/groups/{groupId:guid}/posts/{postId:guid}", Remove).RequireAuthorization();
 
         return app;
     }
@@ -150,19 +150,14 @@ public static class PostEndpoints
         return Results.NoContent();
     }
 
-    /// <summary>
-    /// A Group Admin removes any Post from their Group. Until per-Group admin assignment exists,
-    /// "their Group" means a Group the GroupAdmin-role holder belongs to; a Site Admin may remove from any Group.
-    /// </summary>
+    /// <summary>A Group Admin removes any Post from the Group they were appointed to; a Site Admin from any Group.</summary>
     private static async Task<IResult> Remove(Guid groupId, Guid postId, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
         var gid = new GroupId(groupId);
-        if (!context.User.IsInRole("SiteAdmin")
-            && !await db.GroupMemberships.AnyAsync(m => m.GroupId == gid && m.MemberId == memberId, ct))
-            return Results.Forbid();
+        if (!await GroupAdminEndpoints.CanModerateAsync(context, db, gid, ct)) return Results.Forbid();
 
         var pid = new PostId(postId);
         var affected = await db.Posts.Where(p => p.Id == pid && p.GroupId == gid).ExecuteDeleteAsync(ct);

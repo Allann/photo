@@ -205,8 +205,7 @@ public class PostEndpointTests(PhotoApiFactory factory)
     {
         var (group, _, client, work) = await MemberWithWorkInGroupAsync();
         var post = await PostAsync(client, group.Id, work.Id);
-        var groupAdmin = (await factory.GroupAdminAsync()).Client(factory);
-        await groupAdmin.JoinAsync(group.Id);
+        var groupAdmin = (await factory.AppointedGroupAdminAsync(group.Id)).Client(factory);
 
         var response = await groupAdmin.DeleteAsync($"/admin/groups/{group.Id}/posts/{post.Id}");
 
@@ -219,7 +218,9 @@ public class PostEndpointTests(PhotoApiFactory factory)
     {
         var (group, _, client, work) = await MemberWithWorkInGroupAsync();
         var post = await PostAsync(client, group.Id, work.Id);
-        var groupAdmin = (await factory.GroupAdminAsync()).Client(factory);
+        var otherGroup = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var groupAdmin = (await factory.AppointedGroupAdminAsync(otherGroup.Id)).Client(factory);
+        await groupAdmin.JoinAsync(group.Id);
 
         var response = await groupAdmin.DeleteAsync($"/admin/groups/{group.Id}/posts/{post.Id}");
 

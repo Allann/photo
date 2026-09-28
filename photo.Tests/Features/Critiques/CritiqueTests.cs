@@ -218,8 +218,7 @@ public class CritiqueTests(PhotoApiFactory factory)
         var (group, _, post) = await PostAsync();
         var created = await (await (await factory.MemberAsync()).Client(factory).CritiqueAsync(post.Id))
             .Content.ReadFromJsonAsync<CritiqueResponse>();
-        var admin = (await factory.GroupAdminAsync()).Client(factory);
-        await admin.JoinAsync(group.Id);
+        var admin = (await factory.AppointedGroupAdminAsync(group.Id)).Client(factory);
 
         var response = await admin.DeleteAsync($"/admin/groups/{group.Id}/posts/{post.Id}/critiques/{created!.Id}");
 
@@ -234,7 +233,9 @@ public class CritiqueTests(PhotoApiFactory factory)
         var (group, _, post) = await PostAsync();
         var created = await (await (await factory.MemberAsync()).Client(factory).CritiqueAsync(post.Id))
             .Content.ReadFromJsonAsync<CritiqueResponse>();
-        var admin = (await factory.GroupAdminAsync()).Client(factory);
+        var otherGroup = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var admin = (await factory.AppointedGroupAdminAsync(otherGroup.Id)).Client(factory);
+        await admin.JoinAsync(group.Id);
 
         var response = await admin.DeleteAsync($"/admin/groups/{group.Id}/posts/{post.Id}/critiques/{created!.Id}");
 

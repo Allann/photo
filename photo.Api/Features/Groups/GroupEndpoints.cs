@@ -168,7 +168,7 @@ public static class GroupEndpoints
             .ToList();
     }
 
-    private static string StatusOf(Group group) => group switch
+    internal static string StatusOf(Group group) => group switch
     {
         ArchivedGroup => "Archived",
         DormantGroup => "Dormant",

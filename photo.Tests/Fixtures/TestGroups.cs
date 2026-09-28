@@ -29,4 +29,15 @@ internal static class TestGroups
         var response = await member.PostAsync($"/groups/{groupId}/memberships", null);
         Assert.True(response.IsSuccessStatusCode, $"Join failed [{response.StatusCode}]");
     }
+
+    /// <summary>A Paid Tier Member the Site Admin has appointed Group Admin of the given Group.</summary>
+    public static async Task<TestMember> AppointedGroupAdminAsync(this PhotoApiFactory factory, Guid groupId)
+    {
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var member = await factory.MemberAsync();
+        await siteAdmin.PutAsync($"/admin/members/{member.Id}/paid-tier", null);
+        var response = await siteAdmin.PutAsync($"/admin/groups/{groupId}/admins/{member.Id}", null);
+        Assert.True(response.IsSuccessStatusCode, $"Appoint failed [{response.StatusCode}]: {await response.Content.ReadAsStringAsync()}");
+        return member;
+    }
 }
