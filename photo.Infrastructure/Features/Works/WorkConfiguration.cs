@@ -41,6 +41,8 @@ internal sealed class WorkConfiguration : IEntityTypeConfiguration<Work>
         });
         builder.Navigation(w => w.Exhibit).IsRequired(false);
 
+        builder.Property<int>("_lastVersionNumber").HasColumnName("last_version_number").IsRequired();
+
         builder.Ignore(w => w.Versions);
         builder.Ignore(w => w.CurrentVersion);
 

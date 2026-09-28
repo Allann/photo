@@ -497,6 +497,10 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("shooting_context");
 
+                    b.Property<int>("_lastVersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_version_number");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");

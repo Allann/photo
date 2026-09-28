@@ -31,4 +31,8 @@ internal sealed class AzureBlobStorageService(BlobServiceClient blobServiceClien
             return null;
         }
     }
+
+    public async Task DeleteAsync(BlobId id, CancellationToken ct = default) =>
+        await blobServiceClient.GetBlobContainerClient(ContainerName).GetBlobClient(id.Value)
+            .DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: ct);
 }

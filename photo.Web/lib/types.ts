@@ -60,6 +60,8 @@ export interface Work {
   postCount: number
   currentVersion: Version
   versions: Version[]
+  /** Version numbers are never reused, so this can skip a deleted Version's number. */
+  nextVersionNumber: number
   createdAt: string
 }
 
@@ -169,4 +171,15 @@ export interface FollowUpThread {
 export interface PaidTierRequired {
   latestPostId: string
   message: string
+}
+
+/** What deleting a Version or Work takes with it, shown before the owner confirms. */
+export interface DeletionCost {
+  versions: number
+  posts: number
+  critiques: number
+  appreciations: number
+  groups: { groupId: string; groupName: string; posts: number; critiques: number }[]
+  /** Deleting a Work's only Version deletes the Work. */
+  deletesWork: boolean
 }

@@ -4,7 +4,16 @@ import { getImageSrc } from "@/lib/image"
 import type { Version } from "@/lib/types"
 
 /** A Work's Versions in order, oldest first, so the owner can see the progression. */
-export function VersionHistory({ versions, currentNumber }: { versions: Version[]; currentNumber: number }) {
+export function VersionHistory({
+  versions,
+  currentNumber,
+  actions,
+}: {
+  versions: Version[]
+  currentNumber: number
+  /** Per-Version controls, such as deleting it. */
+  actions?: (version: Version) => React.ReactNode
+}) {
   return (
     <ol className="space-y-4" aria-label="Versions">
       {versions.map(version => (
@@ -35,6 +44,7 @@ export function VersionHistory({ versions, currentNumber }: { versions: Version[
               <p className="text-sm text-zinc-600">No Version Note</p>
             )}
             <ExifDisplay exif={version.exif} />
+            {actions?.(version)}
           </div>
         </li>
       ))}

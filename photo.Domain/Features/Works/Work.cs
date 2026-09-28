@@ -22,6 +22,11 @@ public sealed class Work
     public IReadOnlyList<WorkVersion> Versions => _versions.OrderBy(v => v.Number).ToList();
     public WorkVersion CurrentVersion => _versions.MaxBy(v => v.Number)!;
 
+    /// <summary>The highest Version number ever issued, so a deleted Version's number is never reused.</summary>
+    private int _lastVersionNumber;
+
+    public int NextVersionNumber => Math.Max(_lastVersionNumber, _versions.Max(v => v.Number)) + 1;
+
     private Work() { }
 
     /// <summary>Shares a photo as a new Work with Version 1. A new Work is neither Exhibited nor Posted.</summary>
@@ -33,6 +38,7 @@ public sealed class Work
             OwnerId = owner,
             ShootingContext = shootingContext,
             CreatedAt = now,
+            _lastVersionNumber = 1,
         };
         work._versions.Add(new WorkVersion(work.Id, 1, ingest, note: null, now));
         return work;
@@ -44,8 +50,24 @@ public sealed class Work
     /// </summary>
     public WorkVersion AddVersion(IngestResult ingest, VersionNote? note, UtcTimestamp now)
     {
-        var version = new WorkVersion(Id, _versions.Max(v => v.Number) + 1, ingest, note, now);
+        _lastVersionNumber = NextVersionNumber;
+        var version = new WorkVersion(Id, _lastVersionNumber, ingest, note, now);
         _versions.Add(version);
+        return version;
+    }
+
+    /// <summary>
+    /// Deletes one Version; its Posts go with it (a database cascade). If it was the current Version, the
+    /// previous one becomes current. The only Version cannot be removed this way: deleting it deletes the Work.
+    /// </summary>
+    public WorkVersion RemoveVersion(VersionId versionId)
+    {
+        var version = _versions.FirstOrDefault(v => v.Id == versionId)
+            ?? throw new ArgumentException("That Version does not belong to this Work.", nameof(versionId));
+        if (_versions.Count == 1)
+            throw new InvalidOperationException("A Work's only Version cannot be removed; delete the Work instead.");
+
+        _versions.Remove(version);
         return version;
     }
 

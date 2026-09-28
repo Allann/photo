@@ -22,4 +22,16 @@ internal sealed class InMemoryBlobStorageService : IBlobStorageService
         lock (Uploads) match = Uploads.FirstOrDefault(u => u.Id == id);
         return Task.FromResult<Stream?>(match.Id is null ? null : new MemoryStream(match.Content));
     }
+
+    public List<BlobId> Deleted { get; } = [];
+
+    public Task DeleteAsync(BlobId id, CancellationToken ct = default)
+    {
+        lock (Uploads)
+        {
+            Uploads.RemoveAll(u => u.Id == id);
+            Deleted.Add(id);
+        }
+        return Task.CompletedTask;
+    }
 }

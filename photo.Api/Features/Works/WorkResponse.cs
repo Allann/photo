@@ -39,6 +39,7 @@ public sealed record WorkResponse(
     int PostCount,
     VersionResponse CurrentVersion,
     IReadOnlyList<VersionResponse> Versions,
+    int NextVersionNumber,
     DateTime CreatedAt)
 {
     public static WorkResponse From(Work work, int postCount = 0) =>
@@ -50,7 +51,22 @@ public sealed record WorkResponse(
             postCount,
             VersionResponse.From(work.CurrentVersion),
             work.Versions.Select(VersionResponse.From).ToList(),
+            work.NextVersionNumber,
             work.CreatedAt.Value);
 }
 
 public sealed record UpdateWorkRequest(string? ShootingContext);
+
+public sealed record GroupDeletionCostResponse(Guid GroupId, string GroupName, int Posts, int Critiques);
+
+/// <summary>
+/// What a deletion takes with it, shown to the owner before they confirm. <see cref="DeletesWork"/> is true
+/// when deleting a Work's only Version, which deletes the Work too.
+/// </summary>
+public sealed record DeletionCostResponse(
+    int Versions,
+    int Posts,
+    int Critiques,
+    int Appreciations,
+    IReadOnlyList<GroupDeletionCostResponse> Groups,
+    bool DeletesWork);

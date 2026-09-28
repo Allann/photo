@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
-import type { Post, Work } from "@/lib/types"
+import type { DeletionCost, Post, Work } from "@/lib/types"
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -39,6 +39,36 @@ export async function addVersion(workId: string, form: FormData): Promise<Action
   revalidatePath("/studio")
   revalidatePath(`/studio/works/${workId}`)
   return { ok: true, value: (await res.json()) as Work }
+}
+
+/** The cost of deleting a whole Work, or one of its Versions when versionId is given. */
+export async function getDeletionCost(workId: string, versionId?: string): Promise<ActionResult<DeletionCost>> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const path = versionId ? `/works/${workId}/versions/${versionId}/deletion-cost` : `/works/${workId}/deletion-cost`
+  const res = await fetch(`${process.env.API_URL}${path}`, { headers, cache: "no-store" })
+  if (!res.ok) return failure(res)
+  return { ok: true, value: (await res.json()) as DeletionCost }
+}
+
+/**
+ * Deletes a whole Work, or one of its Versions when versionId is given, with their Posts.
+ * workDeleted is true when the Work is gone (always for a Work; for its only Version).
+ */
+export async function deleteWorkOrVersion(
+  workId: string,
+  versionId?: string
+): Promise<ActionResult<{ workDeleted: boolean }>> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const path = versionId ? `/works/${workId}/versions/${versionId}` : `/works/${workId}`
+  const res = await fetch(`${process.env.API_URL}${path}`, { method: "DELETE", headers })
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: { workDeleted: res.status === 204 } }
 }
 
 export async function updateShootingContext(workId: string, shootingContext: string): Promise<ActionResult> {
