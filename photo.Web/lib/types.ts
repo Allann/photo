@@ -242,3 +242,23 @@ export interface TaxonomyFeed {
   pageSize: number
   posts: Post[]
 }
+
+/** A formal Event in a Group's calendar, created by a Group Admin. */
+export interface GroupEvent {
+  id: string
+  groupId: string
+  location: string
+  startsAt: string
+  description: string
+  cancelled: boolean
+  attendingCount: number
+  /** The caller's RSVP, if any. */
+  myRsvp: "attending" | "not_attending" | null
+}
+
+/** The Group Admin's view of an Event's RSVPs. */
+export interface RsvpList {
+  eventId: string
+  headcount: number
+  rsvps: { memberId: string; alias: string; answer: "attending" | "not_attending"; respondedAt: string }[]
+}

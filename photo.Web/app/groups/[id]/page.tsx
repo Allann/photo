@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePosts } from "@/lib/api/posts"
 import { useGroup, useMembership } from "@/lib/api/groups"
 import { GalleryGrid } from "@/components/gallery-grid"
+import { GroupEvents } from "@/components/group-events"
 import { SiteHeader } from "@/components/layout/site-header"
 import { getImageSrc } from "@/lib/image"
 import type { Post } from "@/lib/types"
@@ -70,6 +71,15 @@ export default function GroupPage() {
             </div>
           )}
         </div>
+        {group && (
+          <GroupEvents
+            groupId={id}
+            accessToken={accessToken || undefined}
+            isMember={group.isMember}
+            canModerate={group.canModerate === true}
+          />
+        )}
+
         <GalleryGrid
           posts={posts}
           getImageSrc={getPostImageSrc}
