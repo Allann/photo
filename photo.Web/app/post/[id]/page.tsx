@@ -6,6 +6,7 @@ import { serverApi } from "@/lib/api/server"
 import { PublicHeader } from "@/components/layout/public-header"
 import { ExifDisplay } from "@/components/exif-display"
 import { DeletePostButton } from "@/components/delete-post-button"
+import { AppreciateButton } from "@/components/appreciate-button"
 import { getImageSrc } from "@/lib/image"
 import type { Post } from "@/lib/types"
 
@@ -58,6 +59,14 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             </span>
           </div>
         </div>
+
+        {session ? (
+          <AppreciateButton postId={post.id} count={post.appreciationCount} appreciated={post.appreciatedByViewer} />
+        ) : (
+          <p className="text-sm text-zinc-500">
+            {post.appreciationCount} {post.appreciationCount === 1 ? "Appreciation" : "Appreciations"}
+          </p>
+        )}
 
         {post.exif && <ExifDisplay exif={post.exif} />}
 

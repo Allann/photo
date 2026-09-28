@@ -60,6 +60,7 @@ const post = (id: string, blob: string, alias: string, context: string | null): 
   critiqueRequested: true,
   ownerApproved: true,
   appreciationCount: 0,
+  appreciatedByViewer: false,
   exif,
   postedAt: "2026-06-01T10:00:00Z",
 })

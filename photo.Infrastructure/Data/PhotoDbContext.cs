@@ -18,6 +18,7 @@ public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContex
     public DbSet<Work> Works => Set<Work>();
     public DbSet<WorkVersion> WorkVersions => Set<WorkVersion>();
     public DbSet<Post> Posts => Set<Post>();
+    public DbSet<Appreciation> Appreciations => Set<Appreciation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

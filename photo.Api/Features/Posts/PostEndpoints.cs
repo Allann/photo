@@ -20,6 +20,8 @@ public static class PostEndpoints
         app.MapGet("/posts/feed", Feed).RequireAuthorization();
         app.MapGet("/posts/{id:guid}", Get);
         app.MapDelete("/posts/{id:guid}", Delete).RequireAuthorization();
+        app.MapPost("/posts/{id:guid}/appreciation", Appreciate).RequireAuthorization();
+        app.MapDelete("/posts/{id:guid}/appreciation", Unappreciate).RequireAuthorization();
         app.MapDelete("/admin/groups/{groupId:guid}/posts/{postId:guid}", Remove)
             .RequireAuthorization(p => p.RequireRole("GroupAdmin", "SiteAdmin"));
 
@@ -60,7 +62,7 @@ public static class PostEndpoints
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
 
-        var response = await Query(db, db.Posts.Where(p => p.Id == post.Id)).SingleAsync(ct);
+        var response = await Query(db, db.Posts.Where(p => p.Id == post.Id), memberId).SingleAsync(ct);
         return Results.Created($"/posts/{post.Id.Id}", response);
     }
 
@@ -73,7 +75,7 @@ public static class PostEndpoints
         var posts = db.Posts.Where(p => p.GroupId == gid);
         if (context.GetMemberId() is null) posts = posts.Where(p => p.OwnerApproved);
 
-        return Results.Ok(await Query(db, posts).ToListAsync(ct));
+        return Results.Ok(await Query(db, posts, context.GetMemberId()).ToListAsync(ct));
     }
 
     /// <summary>The Member's feed across the Groups they have joined.</summary>
@@ -85,13 +87,13 @@ public static class PostEndpoints
         var joined = db.GroupMemberships.Where(m => m.MemberId == memberId).Select(m => m.GroupId);
         var posts = db.Posts.Where(p => joined.Contains(p.GroupId));
 
-        return Results.Ok(await Query(db, posts).Take(100).ToListAsync(ct));
+        return Results.Ok(await Query(db, posts, memberId).Take(100).ToListAsync(ct));
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var pid = new PostId(id);
-        var post = await Query(db, db.Posts.Where(p => p.Id == pid)).SingleOrDefaultAsync(ct);
+        var post = await Query(db, db.Posts.Where(p => p.Id == pid), context.GetMemberId()).SingleOrDefaultAsync(ct);
 
         // A Post without Owner Approval does not exist as far as guests are concerned.
         if (post is null || (!post.OwnerApproved && context.GetMemberId() is null)) return Results.NotFound();
@@ -133,8 +135,40 @@ public static class PostEndpoints
         return affected == 0 ? Results.NotFound() : Results.NoContent();
     }
 
-    /// <summary>Newest first.</summary>
-    internal static IQueryable<PostResponse> Query(PhotoDbContext db, IQueryable<Post> posts) =>
+    /// <summary>Any Member may Appreciate any Post; giving it twice changes nothing.</summary>
+    private static async Task<IResult> Appreciate(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var pid = new PostId(id);
+        var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == pid, ct);
+        if (post is null) return Results.NotFound();
+        if (await db.Appreciations.AnyAsync(a => a.PostId == pid && a.MemberId == memberId, ct)) return Results.NoContent();
+
+        var group = await db.Groups.SingleAsync(g => g.Id == post.GroupId, ct);
+        try { db.Appreciations.Add(Appreciation.Give(post, group, memberId, new UtcTimestamp(DateTime.UtcNow))); }
+        catch (InvalidOperationException ex) { return Results.Conflict(ex.Message); }
+
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    /// <summary>A Member revokes their own Appreciation; revoking one that was never given is a no-op.</summary>
+    private static async Task<IResult> Unappreciate(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var pid = new PostId(id);
+        if (!await db.Posts.AnyAsync(p => p.Id == pid, ct)) return Results.NotFound();
+
+        await db.Appreciations.Where(a => a.PostId == pid && a.MemberId == memberId).ExecuteDeleteAsync(ct);
+        return Results.NoContent();
+    }
+
+    /// <summary>Newest first. <paramref name="viewer"/> is null for guests.</summary>
+    internal static IQueryable<PostResponse> Query(PhotoDbContext db, IQueryable<Post> posts, MemberId? viewer) =>
         from p in posts
         join v in db.WorkVersions on p.VersionId equals v.Id
         join w in db.Works on p.WorkId equals w.Id
@@ -156,7 +190,8 @@ public static class PostEndpoints
             v.Note == null ? null : v.Note.Value,
             p.CritiqueRequested,
             p.OwnerApproved,
-            0,
+            db.Appreciations.Count(a => a.PostId == p.Id),
+            viewer != null && db.Appreciations.Any(a => a.PostId == p.Id && a.MemberId == viewer),
             new ExifResponse(v.Exif.ShutterSpeed, v.Exif.Aperture, v.Exif.Iso, v.Exif.FocalLength,
                 v.Exif.Make, v.Exif.Model, v.Exif.DateShot),
             p.PostedAt.Value);

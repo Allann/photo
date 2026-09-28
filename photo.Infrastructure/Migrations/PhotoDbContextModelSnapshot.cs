@@ -179,6 +179,27 @@ namespace photo.Infrastructure.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Posts.Appreciation", b =>
+                {
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("GivenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("given_at");
+
+                    b.HasKey("PostId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("appreciation", (string)null);
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Posts.Post", b =>
                 {
                     b.Property<Guid>("Id")
@@ -601,6 +622,21 @@ namespace photo.Infrastructure.Migrations
                     b.Navigation("Group");
 
                     b.Navigation("TaxonomyNode");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Posts.Appreciation", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Posts.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Posts.Post", b =>

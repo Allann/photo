@@ -42,14 +42,24 @@ export function PhotoCard({ post, imageSrc, onAppreciate, onPhotoClick }: Props)
         >
           {post.memberAlias}
         </Link>
-        <button
-          onClick={onAppreciate}
-          aria-label="Appreciate"
-          className="flex items-center gap-1.5 text-zinc-500 hover:text-amber-500 transition-colors"
-        >
-          <Heart className="w-3.5 h-3.5" />
-          <span className="text-xs">{post.appreciationCount}</span>
-        </button>
+        {onAppreciate ? (
+          <button
+            onClick={onAppreciate}
+            aria-label="Appreciate"
+            className="flex items-center gap-1.5 text-zinc-500 hover:text-amber-500 transition-colors"
+          >
+            <Heart className="w-3.5 h-3.5" />
+            <span className="text-xs">{post.appreciationCount}</span>
+          </button>
+        ) : (
+          <span
+            aria-label={`${post.appreciationCount} Appreciation`}
+            className={`flex items-center gap-1.5 ${post.appreciatedByViewer ? "text-amber-500" : "text-zinc-500"}`}
+          >
+            <Heart className="w-3.5 h-3.5" fill={post.appreciatedByViewer ? "currentColor" : "none"} />
+            <span className="text-xs">{post.appreciationCount}</span>
+          </span>
+        )}
       </div>
     </div>
   )

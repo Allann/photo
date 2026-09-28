@@ -90,6 +90,21 @@ export async function deletePost(postId: string): Promise<ActionResult> {
   return { ok: true, value: undefined }
 }
 
+/** Gives (or revokes) the Member's Appreciation on a Post. Both are idempotent. */
+export async function setAppreciation(postId: string, appreciated: boolean): Promise<ActionResult> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/posts/${postId}/appreciation`, {
+    method: appreciated ? "POST" : "DELETE",
+    headers,
+  })
+  if (!res.ok) return failure(res)
+
+  revalidatePath(`/post/${postId}`)
+  return { ok: true, value: undefined }
+}
+
 /** Exhibits (or un-Exhibits) a Work in the Member Gallery. Free Tier Members may Exhibit up to 10 Works. */
 export async function setExhibited(workId: string, exhibited: boolean): Promise<ActionResult> {
   const headers = await authHeader()
