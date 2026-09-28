@@ -11,8 +11,10 @@ const entry = (n: number, overrides: Partial<FollowUpEntry> = {}): FollowUpEntry
   canOpen: true,
   critiquedByViewer: false,
   thumbnailId: `t${n}`,
+  masterId: `m${n}`,
   versionNote: null,
   critiqueCount: 0,
+  scores: [],
   ...overrides,
 })
 

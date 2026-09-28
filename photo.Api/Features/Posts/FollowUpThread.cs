@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using photo.Api.Features.Critique;
 using photo.Domain.Features.Posts;
 using photo.Domain.Features.Shared;
 using photo.Infrastructure.Data;
@@ -29,6 +30,7 @@ internal static class FollowUpThread
                              p.FollowsVersionNumber,
                              v.Number,
                              ThumbnailId = v.ThumbnailId.Value,
+                             MasterId = v.MasterId.Value,
                              Note = v.Note == null ? null : v.Note.Value,
                              Critiques = db.Critiques.Count(c => c.PostId == p.Id),
                          }).ToListAsync(ct);
@@ -39,15 +41,21 @@ internal static class FollowUpThread
                 .Select(c => c.PostId).ToListAsync(ct)).ToHashSet()
             : [];
 
+        var openIds = openable.ToList();
+        var critiques = await db.Critiques.Where(c => openIds.Contains(c.PostId)).ToListAsync(ct);
+        var criteria = await db.CritiqueCriteria.ToDictionaryAsync(c => c.Code, ct);
+        var scores = critiques.GroupBy(c => c.PostId)
+            .ToDictionary(g => g.Key, g => CritiqueEndpoints.MeanPerCriterion(g, criteria));
+
         // Guests never learn about Posts without Owner Approval, not even as gaps.
         var visible = viewer.IsGuest ? all.Where(p => p.OwnerApproved).ToList() : all;
 
         var entries = visible
             .Select(p => openable.Contains(p.Id)
                 ? new FollowUpEntryResponse(p.Id.Id, p.Number, p.PostedAt.Value, false, true,
-                    critiqued.Contains(p.Id), p.ThumbnailId, p.Note, p.Critiques)
+                    critiqued.Contains(p.Id), p.ThumbnailId, p.MasterId, p.Note, p.Critiques, scores.GetValueOrDefault(p.Id) ?? [])
                 : new FollowUpEntryResponse(p.Id.Id, p.Number, p.PostedAt.Value, false, false,
-                    critiqued.Contains(p.Id), null, null, null))
+                    critiqued.Contains(p.Id), null, null, null, null, null))
             .ToList();
 
         // A Follow-up records which Version it followed; if that Post is gone, the owner removed it.
@@ -57,7 +65,7 @@ internal static class FollowUpThread
             .OfType<int>()
             .Where(n => !present.Contains(n))
             .Distinct()
-            .Select(n => new FollowUpEntryResponse(null, n, null, true, false, false, null, null, null));
+            .Select(n => new FollowUpEntryResponse(null, n, null, true, false, false, null, null, null, null, null));
 
         var ordered = entries.Concat(removed).OrderBy(e => e.VersionNumber).ToList();
         var latest = ordered.Last(e => !e.Removed);

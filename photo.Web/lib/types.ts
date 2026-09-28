@@ -150,8 +150,11 @@ export interface FollowUpEntry {
   canOpen: boolean
   critiquedByViewer: boolean
   thumbnailId: string | null
+  masterId: string | null
   versionNote: string | null
   critiqueCount: number | null
+  /** Mean Critique score per criterion; null when the viewer cannot open this Post. */
+  scores: CritiqueAggregate["criteria"] | null
 }
 
 /** A Work's Posts in one Group, oldest Version first. */

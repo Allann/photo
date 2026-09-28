@@ -10,6 +10,9 @@ import { AppreciateButton } from "@/components/appreciate-button"
 import { CritiquePanel } from "@/components/critique-panel"
 import { CritiqueAggregatePanel, CritiqueList } from "@/components/critique-summary"
 import { FollowUpLinks } from "@/components/follow-up-links"
+import { CompareView } from "@/components/compare-view"
+import { ProgressionPanel } from "@/components/progression-panel"
+import { compareTargets } from "@/lib/follow-up"
 import { getImageSrc } from "@/lib/image"
 import type { Critique, CritiqueAggregate, CritiqueCriterion, FollowUpThread, PaidTierRequired, Post } from "@/lib/types"
 
@@ -23,6 +26,9 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   if (!post) notFound()
 
   const thread = await serverApi<FollowUpThread>(`/posts/${id}/follow-ups`)
+  const currentEntry = thread?.posts.find(p => p.postId === post.id)
+  // Before/after compare is part of the Paid progression view, shown on the latest Post only.
+  const compare = thread?.seesProgression ? compareTargets(thread, post.id) : null
 
   const isAuthor = session?.user?.id === post.memberId
   const showCritique = post.critiqueRequested || post.critiqueCount > 0
@@ -40,16 +46,20 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
     <div className="min-h-screen bg-zinc-950">
       <PublicHeader />
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
-        <div className="relative w-full bg-zinc-900" style={{ aspectRatio: "3/2" }}>
-          <Image
-            src={getImageSrc(session ? post.masterId : post.thumbnailId)}
-            alt={`Photo by ${post.memberAlias}`}
-            fill
-            className="object-contain"
-            unoptimized
-            priority
-          />
-        </div>
+        {compare && currentEntry ? (
+          <CompareView current={currentEntry} {...compare} />
+        ) : (
+          <div className="relative w-full bg-zinc-900" style={{ aspectRatio: "3/2" }}>
+            <Image
+              src={getImageSrc(session ? post.masterId : post.thumbnailId)}
+              alt={`Photo by ${post.memberAlias}`}
+              fill
+              className="object-contain"
+              unoptimized
+              priority
+            />
+          </div>
+        )}
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
@@ -87,9 +97,12 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
         {post.exif && <ExifDisplay exif={post.exif} />}
 
-        {thread && (
-          <FollowUpLinks thread={thread} currentPostId={post.id} ownerAlias={post.memberAlias} viewerIsGuest={!session} />
-        )}
+        {thread &&
+          (thread.seesProgression ? (
+            <ProgressionPanel thread={thread} currentPostId={post.id} />
+          ) : (
+            <FollowUpLinks thread={thread} currentPostId={post.id} ownerAlias={post.memberAlias} viewerIsGuest={!session} />
+          ))}
 
         {post.versionNote && (
           <div>

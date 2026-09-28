@@ -233,6 +233,24 @@ public class FollowUpTests(PhotoApiFactory factory)
     }
 
     [Fact]
+    public async Task Thread_CarriesEachPostsScores_ForTheProgression()
+    {
+        var t = await OriginalPostAsync();
+        await (await FreeMemberInAsync(t.Group.Id)).CritiqueAsync(t.Original.Id, c => c == "exposure" ? 4 : 6);
+        var followUp = await FollowUpAsync(t);
+        await (await FreeMemberInAsync(t.Group.Id)).CritiqueAsync(followUp.Id, c => c == "exposure" ? 8 : 6);
+
+        var paidView = await ThreadAsync(await PaidMemberAsync(), followUp.Id);
+        var freeView = await ThreadAsync(await FreeMemberInAsync(t.Group.Id), followUp.Id);
+
+        Assert.Equal([4.0, 8.0], paidView.Posts.Select(p => p.Scores!.Single(s => s.Criterion == "exposure").Mean));
+        Assert.Equal([1, 1], paidView.Posts.Select(p => p.CritiqueCount!.Value));
+        Assert.All(paidView.Posts, p => Assert.NotNull(p.MasterId));
+        Assert.Null(freeView.Posts[0].Scores);
+        Assert.Null(freeView.Posts[0].MasterId);
+    }
+
+    [Fact]
     public async Task DeletedEarlierPost_ShowsAsRemovedByOwner()
     {
         var t = await OriginalPostAsync();

@@ -1,3 +1,4 @@
+using photo.Api.Features.Critique;
 using photo.Api.Features.Works;
 
 namespace photo.Api.Features.Posts;
@@ -30,7 +31,10 @@ public sealed record PostResponse(
 /// <summary>Sent with 403 when a Member opens an earlier Post of a Follow-up without the Paid Tier.</summary>
 public sealed record PaidTierRequiredResponse(Guid LatestPostId, string Message);
 
-/// <summary>One Post in a Work's Follow-up thread within a Group, as the viewer may see it.</summary>
+/// <summary>
+/// One Post in a Work's Follow-up thread within a Group, as the viewer may see it. Images, note and
+/// Critique scores (mean per criterion) are given only for Posts the viewer can open.
+/// </summary>
 public sealed record FollowUpEntryResponse(
     Guid? PostId,
     int VersionNumber,
@@ -39,8 +43,10 @@ public sealed record FollowUpEntryResponse(
     bool CanOpen,
     bool CritiquedByViewer,
     string? ThumbnailId,
+    string? MasterId,
     string? VersionNote,
-    int? CritiqueCount);
+    int? CritiqueCount,
+    IReadOnlyList<CriterionAggregateResponse>? Scores);
 
 /// <summary>
 /// A Work's Posts in one Group, oldest Version first. <see cref="SeesProgression"/> is true for the owner and

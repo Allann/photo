@@ -85,7 +85,13 @@ public static class CritiqueEndpoints
         var critiques = await db.Critiques.Where(c => c.PostId == pid).ToListAsync(ct);
         var criteria = await db.CritiqueCriteria.ToDictionaryAsync(c => c.Code, ct);
 
-        var aggregates = critiques
+        return Results.Ok(new CritiqueAggregateResponse(id, critiques.Count, MeanPerCriterion(critiques, criteria)));
+    }
+
+    /// <summary>The mean score (2 dp) per criterion across the given Critiques, in criterion display order.</summary>
+    internal static List<CriterionAggregateResponse> MeanPerCriterion(
+        IEnumerable<CritiqueEntity> critiques, IReadOnlyDictionary<string, CritiqueCriterion> criteria) =>
+        critiques
             .SelectMany(c => c.Scores)
             .GroupBy(s => s.CriterionCode)
             .Select(g => (Criterion: criteria[g.Key], Mean: g.Average(s => s.Score.Value), Count: g.Count()))
@@ -94,9 +100,6 @@ public static class CritiqueEndpoints
             .Select(a => new CriterionAggregateResponse(
                 a.Criterion.Code, a.Criterion.Label, a.Criterion.Type.Code, Math.Round(a.Mean, 2), a.Count))
             .ToList();
-
-        return Results.Ok(new CritiqueAggregateResponse(id, critiques.Count, aggregates));
-    }
 
     /// <summary>
     /// A Group Admin removes an abusive Critique from a Post in their Group, with the same
