@@ -29,9 +29,4 @@
     </PackageReference>
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Photography library tests live in the library-only test project. -->
-    <Compile Remove="Features\Photography\**\*.cs" />
-  </ItemGroup>
-
 </Project>
