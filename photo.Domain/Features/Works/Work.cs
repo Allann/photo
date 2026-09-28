@@ -18,6 +18,14 @@ public sealed class Work
     /// <summary>Null while the Work appears only to its owner.</summary>
     public Exhibit? Exhibit { get; private set; }
 
+    /// <summary>
+    /// The Exhibit a Paid Tier lapse took away, kept so "Restore previous gallery" can bring it back.
+    /// </summary>
+    public Exhibit? SuspendedExhibit { get; private set; }
+
+    /// <summary>The owner's pick, during a Paid Tier grace period, of a Work to keep Exhibited after it.</summary>
+    public bool KeepAfterLapse { get; private set; }
+
     private readonly List<WorkVersion> _versions = [];
     public IReadOnlyList<WorkVersion> Versions => _versions.OrderBy(v => v.Number).ToList();
     public WorkVersion CurrentVersion => _versions.MaxBy(v => v.Number)!;
@@ -76,9 +84,42 @@ public sealed class Work
     public void UpdateShootingContext(ShootingContext? shootingContext) => ShootingContext = shootingContext;
 
     /// <summary>Exhibits the Work at the given gallery position. Already Exhibited Works keep their place.</summary>
-    public void ExhibitAt(int position, UtcTimestamp now) => Exhibit ??= new Exhibit(position, now);
+    public void ExhibitAt(int position, UtcTimestamp now)
+    {
+        Exhibit ??= new Exhibit(position, now);
+        SuspendedExhibit = null;
+    }
 
-    public void Unexhibit() => Exhibit = null;
+    public void Unexhibit()
+    {
+        Exhibit = null;
+        SuspendedExhibit = null;
+        KeepAfterLapse = false;
+    }
+
+    public void ChooseToKeepAfterLapse(bool keep)
+    {
+        if (keep && Exhibit is null)
+            throw new InvalidOperationException("Only an Exhibited Work can be kept Exhibited.");
+        KeepAfterLapse = keep;
+    }
+
+    /// <summary>A Paid Tier lapse takes the Work out of the gallery, remembering where it was. Nothing is deleted.</summary>
+    public void SuspendExhibit()
+    {
+        if (Exhibit is null) return;
+        SuspendedExhibit = Exhibit;
+        Exhibit = null;
+        KeepAfterLapse = false;
+    }
+
+    /// <summary>Puts a Work the lapse took out back where it was.</summary>
+    public void RestoreExhibit()
+    {
+        if (SuspendedExhibit is null) return;
+        Exhibit = SuspendedExhibit;
+        SuspendedExhibit = null;
+    }
 
     public void MoveInGallery(int position) =>
         Exhibit = Exhibit is null

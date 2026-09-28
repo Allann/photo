@@ -524,6 +524,10 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("KeepAfterLapse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("keep_after_lapse");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
@@ -993,7 +997,30 @@ namespace photo.Infrastructure.Migrations
                                 .HasForeignKey("WorkId");
                         });
 
+                    b.OwnsOne("photo.Domain.Features.Works.Exhibit", "SuspendedExhibit", b1 =>
+                        {
+                            b1.Property<Guid>("WorkId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("suspended_gallery_position");
+
+                            b1.Property<DateTime>("Since")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("suspended_exhibited_at");
+
+                            b1.HasKey("WorkId");
+
+                            b1.ToTable("work");
+
+                            b1.WithOwner()
+                                .HasForeignKey("WorkId");
+                        });
+
                     b.Navigation("Exhibit");
+
+                    b.Navigation("SuspendedExhibit");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Works.WorkVersion", b =>

@@ -234,3 +234,15 @@ export async function deleteSeries(seriesId: string): Promise<ActionResult> {
   const result = await sendJson("DELETE", `/series/${seriesId}`)
   return result.ok ? { ok: true, value: undefined } : result
 }
+
+/** During the grace period after a Paid Tier lapse, chooses the Exhibited Works to keep (at most 10). */
+export async function keepAfterLapse(workIds: string[]): Promise<ActionResult> {
+  const result = await sendJson("PUT", "/members/me/gallery/keep", { workIds })
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** After renewing, re-Exhibits the Works a lapse took out of the gallery. */
+export async function restorePreviousGallery(): Promise<ActionResult> {
+  const result = await sendJson("POST", "/members/me/gallery/restore")
+  return result.ok ? { ok: true, value: undefined } : result
+}

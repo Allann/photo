@@ -27,6 +27,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 builder.Services.AddAuthorization();
+builder.Services.AddHostedService<GalleryLapseWorker>();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -76,6 +77,7 @@ app.MapCritiqueEndpoints();
 app.MapCritiqueCriteriaEndpoints();
 app.MapGalleryEndpoints();
 app.MapSeriesEndpoints();
+app.MapGalleryLapseEndpoints();
 app.MapImageEndpoints();
 
 app.Run();

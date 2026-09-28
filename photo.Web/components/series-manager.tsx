@@ -19,6 +19,8 @@ interface Props {
   /** The Member's Exhibited Works; only these can be in a Series. */
   exhibited: Work[]
   isPaidTier: boolean
+  /** Hidden from the Member Gallery after a Paid Tier lapse; kept here until the Member renews. */
+  hidden?: boolean
 }
 
 function moved<T>(items: T[], index: number, delta: -1 | 1): T[] {
@@ -29,7 +31,7 @@ function moved<T>(items: T[], index: number, delta: -1 | 1): T[] {
 }
 
 /** Studio management of Series: named, ordered selections of Exhibited Works (Paid Tier). */
-export function SeriesManager({ series, exhibited, isPaidTier }: Props) {
+export function SeriesManager({ series, exhibited, isPaidTier, hidden = false }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -66,6 +68,10 @@ export function SeriesManager({ series, exhibited, isPaidTier }: Props) {
             <Link href="/account" className="text-amber-500 hover:text-amber-400">Upgrade to Paid Tier</Link>
           </p>
         </div>
+      )}
+
+      {hidden && series.length > 0 && (
+        <p className="text-xs text-zinc-500">Hidden from your Member Gallery until you renew. Nothing has been deleted.</p>
       )}
 
       {series.length > 0 && (

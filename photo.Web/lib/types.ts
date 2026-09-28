@@ -200,3 +200,15 @@ export interface DeletionCost {
   /** Deleting a Work's only Version deletes the Work. */
   deletesWork: boolean
 }
+
+/** Where the Member's gallery stands after a Paid Tier lapse. */
+export interface LapseStatus {
+  /** "grace": the 30 days after the Paid Tier ended; "lapsed": after them, on the Free Tier. */
+  state: "none" | "grace" | "lapsed"
+  graceEndsAt: string | null
+  keptWorkIds: string[]
+  suspendedWorkCount: number
+  /** On the Paid Tier again, with Works a lapse took out. */
+  canRestore: boolean
+  keepLimit: number
+}

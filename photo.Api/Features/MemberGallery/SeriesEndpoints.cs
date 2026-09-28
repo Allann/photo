@@ -36,7 +36,10 @@ public static class SeriesEndpoints
     private static async Task<IResult> ForGallery(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var memberId = new MemberId(id);
-        if (!await db.Users.AnyAsync(u => u.Id == memberId, ct)) return Results.NotFound();
+        var owner = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
+        if (owner is null) return Results.NotFound();
+        // Hidden, not deleted, once a Paid Tier lapse's grace period is over.
+        if (!PaidTierLapse.ShowsSeries(owner.Tier, new UtcTimestamp(DateTime.UtcNow))) return Results.Ok(Array.Empty<GallerySeriesResponse>());
 
         var series = await db.Series.Where(s => s.OwnerId == memberId).OrderBy(s => s.Position).ToListAsync(ct);
         var works = (await db.Works.Where(w => w.OwnerId == memberId && w.Exhibit != null).ToListAsync(ct))

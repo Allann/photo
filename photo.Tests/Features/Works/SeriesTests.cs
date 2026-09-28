@@ -44,8 +44,8 @@ public class SeriesTests(PhotoApiFactory factory)
         var response = await client.PatchAsJsonAsync($"/series/{series.Id}", new UpdateSeriesRequest("Shorebirds", "Toorbul, winter"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var mine = await client.GetFromJsonAsync<List<SeriesResponse>>("/members/me/series");
-        Assert.Equal(("Shorebirds", "Toorbul, winter"), (mine!.Single().Name, mine.Single().Description));
+        var mine = (await client.GetFromJsonAsync<List<SeriesResponse>>("/members/me/series"))!;
+        Assert.Equal(("Shorebirds", "Toorbul, winter"), (mine.Single().Name, mine.Single().Description));
     }
 
     [Fact]
@@ -56,8 +56,8 @@ public class SeriesTests(PhotoApiFactory factory)
 
         await client.PatchAsJsonAsync($"/series/{series.Id}", new UpdateSeriesRequest(null, ""));
 
-        var mine = await client.GetFromJsonAsync<List<SeriesResponse>>("/members/me/series");
-        Assert.Equal(("Waders", (string?)null), (mine!.Single().Name, mine.Single().Description));
+        var mine = (await client.GetFromJsonAsync<List<SeriesResponse>>("/members/me/series"))!;
+        Assert.Equal(("Waders", (string?)null), (mine.Single().Name, mine.Single().Description));
     }
 
     [Fact]

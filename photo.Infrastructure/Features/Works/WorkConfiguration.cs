@@ -41,6 +41,17 @@ internal sealed class WorkConfiguration : IEntityTypeConfiguration<Work>
         });
         builder.Navigation(w => w.Exhibit).IsRequired(false);
 
+        builder.OwnsOne(w => w.SuspendedExhibit, exhibit =>
+        {
+            exhibit.Property(e => e.Position).HasColumnName("suspended_gallery_position");
+            exhibit.Property(e => e.Since)
+                .HasColumnName("suspended_exhibited_at")
+                .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw));
+        });
+        builder.Navigation(w => w.SuspendedExhibit).IsRequired(false);
+
+        builder.Property(w => w.KeepAfterLapse).HasColumnName("keep_after_lapse").IsRequired();
+
         builder.Property<int>("_lastVersionNumber").HasColumnName("last_version_number").IsRequired();
 
         builder.Ignore(w => w.Versions);

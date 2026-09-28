@@ -8,7 +8,8 @@ import { PostWorkPanel } from "@/components/post-work-panel"
 import { ExhibitToggle } from "@/components/exhibit-toggle"
 import { GalleryOrder } from "@/components/gallery-order"
 import { SeriesManager } from "@/components/series-manager"
-import type { Group, MemberProfile, Series, Work } from "@/lib/types"
+import { LapseNotice } from "@/components/lapse-notice"
+import type { Group, LapseStatus, MemberProfile, Series, Work } from "@/lib/types"
 
 // The Studio is private: only the signed-in owner's Works are ever listed here.
 export default async function StudioPage() {
@@ -20,6 +21,7 @@ export default async function StudioPage() {
   const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
   const me = await serverApi<MemberProfile>("/members/me")
   const series = (await serverApi<Series[]>("/members/me/series")) ?? []
+  const lapse = await serverApi<LapseStatus>("/members/me/gallery/lapse")
   const exhibited = works.filter(w => w.exhibited)
   const limit = me?.exhibitLimit ?? null
   const limitReached = limit !== null && exhibited.length >= limit
@@ -50,9 +52,16 @@ export default async function StudioPage() {
           </Link>
         </div>
 
+        {lapse && <LapseNotice status={lapse} exhibited={exhibited} />}
+
         <GalleryOrder works={exhibited} />
 
-        <SeriesManager series={series} exhibited={exhibited} isPaidTier={me?.tier === "Paid"} />
+        <SeriesManager
+          series={series}
+          exhibited={exhibited}
+          isPaidTier={me?.tier === "Paid"}
+          hidden={lapse?.state === "lapsed"}
+        />
 
         {works.length === 0 ? (
           <p className="text-sm text-zinc-500 py-24 text-center">
