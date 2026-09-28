@@ -340,6 +340,48 @@ namespace photo.Infrastructure.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Moderation.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_id");
+
+                    b.Property<string>("target_type")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("ReporterId");
+
+                    b.ToTable("report", (string)null);
+
+                    b.HasDiscriminator<string>("target_type").HasValue("Report");
+
+                    b.UseTphMappingStrategy();
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Posts.Appreciation", b =>
                 {
                     b.Property<Guid>("PostId")
@@ -386,6 +428,10 @@ namespace photo.Infrastructure.Migrations
                     b.Property<bool>("OwnerApproved")
                         .HasColumnType("boolean")
                         .HasColumnName("owner_approved");
+
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pinned_at");
 
                     b.Property<DateTime>("PostedAt")
                         .HasColumnType("timestamp with time zone")
@@ -736,6 +782,38 @@ namespace photo.Infrastructure.Migrations
                     b.HasDiscriminator().HasValue("PendingDeletion");
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Moderation.CritiqueReport", b =>
+                {
+                    b.HasBaseType("photo.Domain.Features.Moderation.Report");
+
+                    b.Property<Guid>("CritiqueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("critique_id");
+
+                    b.Property<Guid>("PostId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.HasIndex("CritiqueId");
+
+                    b.HasDiscriminator().HasValue("critique");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Moderation.PostReport", b =>
+                {
+                    b.HasBaseType("photo.Domain.Features.Moderation.Report");
+
+                    b.Property<Guid>("PostId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("uuid")
+                        .HasColumnName("post_id");
+
+                    b.HasIndex("PostId");
+
+                    b.HasDiscriminator().HasValue("post");
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Taxonomy.ApprovedReparentProposal", b =>
                 {
                     b.HasBaseType("photo.Domain.Features.Taxonomy.ReparentProposal");
@@ -918,6 +996,49 @@ namespace photo.Infrastructure.Migrations
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Moderation.Report", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Groups.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("photo.Domain.Features.Moderation.ReportResolution", "Resolution", b1 =>
+                        {
+                            b1.Property<Guid>("ReportId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("resolution_note");
+
+                            b1.Property<DateTime>("ResolvedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("resolved_at");
+
+                            b1.Property<Guid>("ResolvedBy")
+                                .HasColumnType("uuid")
+                                .HasColumnName("resolved_by");
+
+                            b1.HasKey("ReportId");
+
+                            b1.ToTable("report");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ReportId");
+                        });
+
+                    b.Navigation("Resolution");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Posts.Appreciation", b =>
@@ -1114,6 +1235,24 @@ namespace photo.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ArchivedBy")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Moderation.CritiqueReport", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Critiques.Critique", null)
+                        .WithMany()
+                        .HasForeignKey("CritiqueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Moderation.PostReport", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Posts.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

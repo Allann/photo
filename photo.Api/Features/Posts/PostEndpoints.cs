@@ -78,7 +78,7 @@ public static class PostEndpoints
         var viewer = await PostViewer.FromAsync(context, db, ct);
         var posts = db.Posts.Where(p => p.GroupId == gid).OpenableBy(db, viewer);
 
-        return Results.Ok(await Query(db, posts, viewer.MemberId).ToListAsync(ct));
+        return Results.Ok(await Query(db, posts, viewer.MemberId, pinnedFirst: true).ToListAsync(ct));
     }
 
     /// <summary>The Member's feed across the Groups they have joined.</summary>
@@ -196,14 +196,17 @@ public static class PostEndpoints
         return Results.NoContent();
     }
 
-    /// <summary>Newest first. <paramref name="viewer"/> is null for guests.</summary>
-    internal static IQueryable<PostResponse> Query(PhotoDbContext db, IQueryable<Post> posts, MemberId? viewer) =>
+    /// <summary>
+    /// Newest first; with <paramref name="pinnedFirst"/>, pinned Posts lead (a Group's own list).
+    /// <paramref name="viewer"/> is null for guests.
+    /// </summary>
+    internal static IQueryable<PostResponse> Query(PhotoDbContext db, IQueryable<Post> posts, MemberId? viewer, bool pinnedFirst = false) =>
         from p in posts
         join v in db.WorkVersions on p.VersionId equals v.Id
         join w in db.Works on p.WorkId equals w.Id
         join u in db.Users on p.AuthorId equals u.Id
         join g in db.Groups on p.GroupId equals g.Id
-        orderby p.PostedAt descending
+        orderby pinnedFirst && p.PinnedAt != null descending, p.PostedAt descending
         select new PostResponse(
             p.Id.Id,
             u.Id.Id,
@@ -219,6 +222,7 @@ public static class PostEndpoints
             v.Note == null ? null : v.Note!.Value,
             p.CritiqueRequested,
             p.OwnerApproved,
+            p.PinnedAt != null,
             db.Appreciations.Count(a => a.PostId == p.Id),
             viewer != null && db.Appreciations.Any(a => a.PostId == p.Id && a.MemberId == viewer),
             db.Critiques.Count(c => c.PostId == p.Id),

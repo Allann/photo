@@ -10,11 +10,12 @@ import { AppreciateButton } from "@/components/appreciate-button"
 import { CritiquePanel } from "@/components/critique-panel"
 import { CritiqueAggregatePanel, CritiqueList } from "@/components/critique-summary"
 import { FollowUpLinks } from "@/components/follow-up-links"
+import { ModeratePost, RemoveCritiqueButton, ReportButton } from "@/components/moderation"
 import { CompareView } from "@/components/compare-view"
 import { ProgressionPanel } from "@/components/progression-panel"
 import { compareTargets } from "@/lib/follow-up"
 import { getImageSrc } from "@/lib/image"
-import type { Critique, CritiqueAggregate, CritiqueCriterion, FollowUpThread, PaidTierRequired, Post } from "@/lib/types"
+import type { Critique, CritiqueAggregate, CritiqueCriterion, FollowUpThread, Group, PaidTierRequired, Post } from "@/lib/types"
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -26,6 +27,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   if (!post) notFound()
 
   const thread = await serverApi<FollowUpThread>(`/posts/${id}/follow-ups`)
+  const canModerate = session ? (await serverApi<Group>(`/groups/${post.groupId}`))?.canModerate === true : false
   const currentEntry = thread?.posts.find(p => p.postId === post.id)
   // Before/after compare is part of the Paid progression view, shown on the latest Post only.
   const compare = thread?.seesProgression ? compareTargets(thread, post.id) : null
@@ -122,7 +124,19 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           <section className="pt-4 border-t border-zinc-800 space-y-6">
             <h2 className="text-sm font-medium text-zinc-100">Critique</h2>
             {aggregate && <CritiqueAggregatePanel aggregate={aggregate} />}
-            {critiques && <CritiqueList critiques={critiques} />}
+            {critiques && (
+              <CritiqueList
+                critiques={critiques}
+                actions={c =>
+                  session && (
+                    <div className="flex gap-4">
+                      {c.criticId !== session.user?.id && <ReportButton target={{ critiqueId: c.id }} label="Report Critique" />}
+                      {canModerate && <RemoveCritiqueButton groupId={post.groupId} postId={post.id} critiqueId={c.id} />}
+                    </div>
+                  )
+                }
+              />
+            )}
             {criteria && criteria.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-sm text-zinc-200">Your Critique</h3>
@@ -134,6 +148,9 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             )}
           </section>
         )}
+
+        {canModerate && <ModeratePost groupId={post.groupId} postId={post.id} pinned={post.pinned} />}
+        {session && !isAuthor && <ReportButton target={{ postId: post.id }} label="Report this Post" />}
 
         {isAuthor && <DeletePostButton postId={post.id} groupId={post.groupId} />}
       </div>

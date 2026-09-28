@@ -85,7 +85,8 @@ public static class GroupEndpoints
     {
         var groupId = new GroupId(id);
         var result = await ProjectAsync(db, db.Groups.Where(g => g.Id == groupId), context.GetMemberId(), ct);
-        return result.Count == 0 ? Results.NotFound() : Results.Ok(result[0]);
+        if (result.Count == 0) return Results.NotFound();
+        return Results.Ok(result[0] with { CanModerate = await GroupAdminEndpoints.CanModerateAsync(context, db, groupId, ct) });
     }
 
     private static async Task<IResult> Join(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)

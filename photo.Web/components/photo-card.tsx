@@ -36,6 +36,9 @@ export function PhotoCard({ post, imageSrc, onAppreciate, onPhotoClick }: Props)
         )}
       </Link>
       <div className="px-3 py-2 flex items-center justify-between">
+        {post.pinned && (
+          <span className="text-[10px] uppercase tracking-wider text-amber-500 mr-2" aria-label="Pinned">Pinned</span>
+        )}
         <Link
           href={`/gallery/${post.memberId}`}
           className="text-xs text-zinc-400 hover:text-zinc-100 transition-colors"

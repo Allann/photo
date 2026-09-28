@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Domain.Features.Critiques;
+using photo.Domain.Features.Moderation;
 using photo.Domain.Features.Groups;
 using photo.Domain.Features.Identity;
 using photo.Domain.Features.Posts;
@@ -25,6 +26,7 @@ public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContex
     public DbSet<Appreciation> Appreciations => Set<Appreciation>();
     public DbSet<Critique> Critiques => Set<Critique>();
     public DbSet<CritiqueCriterion> CritiqueCriteria => Set<CritiqueCriterion>();
+    public DbSet<Report> Reports => Set<Report>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -38,6 +38,11 @@ export default function GroupPage() {
           </div>
           {session && group && (
             <div className="flex items-center gap-4">
+              {group.canModerate && (
+                <Link href={`/groups/${id}/reports`} className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
+                  Reports
+                </Link>
+              )}
               {group.isMember ? (
                 <>
                   {group.status === "Active" && (

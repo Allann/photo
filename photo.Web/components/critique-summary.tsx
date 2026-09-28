@@ -24,7 +24,14 @@ export function CritiqueAggregatePanel({ aggregate }: { aggregate: CritiqueAggre
   )
 }
 
-export function CritiqueList({ critiques }: { critiques: Critique[] }) {
+export function CritiqueList({
+  critiques,
+  actions,
+}: {
+  critiques: Critique[]
+  /** Per-Critique controls, such as reporting or removing it. */
+  actions?: (critique: Critique) => React.ReactNode
+}) {
   if (critiques.length === 0) return null
 
   return (
@@ -45,6 +52,7 @@ export function CritiqueList({ critiques }: { critiques: Critique[] }) {
               </span>
             ))}
           </div>
+          {actions?.(c)}
         </li>
       ))}
     </ol>

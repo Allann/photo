@@ -246,3 +246,37 @@ export async function restorePreviousGallery(): Promise<ActionResult> {
   const result = await sendJson("POST", "/members/me/gallery/restore")
   return result.ok ? { ok: true, value: undefined } : result
 }
+
+/** Reports a Post, or a Critique when critiqueId is given, as inappropriate. */
+export async function report(target: { postId: string } | { critiqueId: string }, reason: string): Promise<ActionResult> {
+  const path = "critiqueId" in target ? `/critiques/${target.critiqueId}/reports` : `/posts/${target.postId}/reports`
+  const result = await sendJson("POST", path, { reason })
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Group Admin: pins or unpins a Post at the top of its Group. */
+export async function setPinned(groupId: string, postId: string, pinned: boolean): Promise<ActionResult> {
+  const result = await sendJson(pinned ? "POST" : "DELETE", `/groups/${groupId}/posts/${postId}/pin`)
+  if (result.ok) revalidatePath(`/post/${postId}`)
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Group Admin: removes a Post from their Group. */
+export async function removePostFromGroup(groupId: string, postId: string): Promise<ActionResult> {
+  const result = await sendJson("DELETE", `/admin/groups/${groupId}/posts/${postId}`)
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Group Admin: removes an abusive Critique from a Post in their Group. */
+export async function removeCritique(groupId: string, postId: string, critiqueId: string): Promise<ActionResult> {
+  const result = await sendJson("DELETE", `/admin/groups/${groupId}/posts/${postId}/critiques/${critiqueId}`)
+  if (result.ok) revalidatePath(`/post/${postId}`)
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Group Admin or Site Admin: marks a Report as dealt with. */
+export async function resolveReport(groupId: string, reportId: string, note: string): Promise<ActionResult> {
+  const result = await sendJson("POST", `/admin/reports/${reportId}/resolve`, { note })
+  if (result.ok) revalidatePath(`/groups/${groupId}/reports`)
+  return result.ok ? { ok: true, value: undefined } : result
+}

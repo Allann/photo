@@ -59,6 +59,7 @@ const post = (id: string, blob: string, alias: string, context: string | null): 
   versionNote: null,
   critiqueRequested: true,
   ownerApproved: true,
+  pinned: false,
   appreciationCount: 0,
   appreciatedByViewer: false,
   critiqueCount: 0,

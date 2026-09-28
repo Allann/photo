@@ -74,6 +74,7 @@ app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();
 app.MapGroupAdminEndpoints();
 app.MapGroupLifecycleEndpoints();
+app.MapModerationEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
 app.MapCritiqueEndpoints();

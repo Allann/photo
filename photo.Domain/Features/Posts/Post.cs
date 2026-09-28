@@ -28,6 +28,13 @@ public sealed class Post
 
     public bool IsFollowUp => FollowsVersionNumber is not null;
 
+    /// <summary>Set while a Group Admin has pinned the Post to the top of its Group.</summary>
+    public UtcTimestamp? PinnedAt { get; private set; }
+
+    public void Pin(UtcTimestamp now) => PinnedAt ??= now;
+
+    public void Unpin() => PinnedAt = null;
+
     private Post() { }
 
     /// <summary>

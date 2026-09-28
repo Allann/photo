@@ -49,6 +49,10 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
 
         builder.Property(p => p.FollowsVersionNumber).HasColumnName("follows_version_number");
 
+        builder.Property(p => p.PinnedAt)
+            .HasColumnName("pinned_at")
+            .HasConversion(ts => ts!.Value, raw => new UtcTimestamp(raw));
+
         builder.HasOne<Group>().WithMany().HasForeignKey(p => p.GroupId).OnDelete(DeleteBehavior.Cascade);
         // Deleting a Work (later slice) takes its Posts with it.
         builder.HasOne<Work>().WithMany().HasForeignKey(p => p.WorkId).OnDelete(DeleteBehavior.Cascade);

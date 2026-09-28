@@ -22,6 +22,7 @@ public sealed record PostResponse(
     string? VersionNote,
     bool CritiqueRequested,
     bool OwnerApproved,
+    bool Pinned,
     int AppreciationCount,
     bool AppreciatedByViewer,
     int CritiqueCount,

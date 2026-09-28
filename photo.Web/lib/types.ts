@@ -27,6 +27,8 @@ export interface Group {
   taxonomyPath: string
   taxonomyNodeIds: string[]
   isMember: boolean
+  /** On a single Group's response: the caller is its Group Admin or the Site Admin. */
+  canModerate?: boolean
 }
 
 export interface ExifData {
@@ -80,6 +82,8 @@ export interface Post {
   versionNote: string | null
   critiqueRequested: boolean
   ownerApproved: boolean
+  /** Pinned to the top of its Group by a Group Admin. */
+  pinned: boolean
   appreciationCount: number
   appreciatedByViewer: boolean
   critiqueCount: number
@@ -211,4 +215,20 @@ export interface LapseStatus {
   /** On the Paid Tier again, with Works a lapse took out. */
   canRestore: boolean
   keepLimit: number
+}
+
+/** A Member's report that a Post or Critique is inappropriate, as moderators see it. */
+export interface Report {
+  id: string
+  groupId: string
+  target: "post" | "critique"
+  postId: string
+  critiqueId: string | null
+  reporterId: string
+  reporterAlias: string
+  reason: string
+  reportedAt: string
+  open: boolean
+  resolvedAt: string | null
+  resolutionNote: string | null
 }
