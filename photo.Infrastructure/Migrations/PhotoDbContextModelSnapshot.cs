@@ -333,6 +333,10 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("critique_requested");
 
+                    b.Property<int?>("FollowsVersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("follows_version_number");
+
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid")
                         .HasColumnName("group_id");
@@ -359,9 +363,12 @@ namespace photo.Infrastructure.Migrations
 
                     b.HasIndex("VersionId");
 
-                    b.HasIndex("WorkId");
-
                     b.HasIndex("GroupId", "PostedAt");
+
+                    b.HasIndex("GroupId", "VersionId")
+                        .IsUnique();
+
+                    b.HasIndex("WorkId", "GroupId");
 
                     b.ToTable("post", (string)null);
                 });

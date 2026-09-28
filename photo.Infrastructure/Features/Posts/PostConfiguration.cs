@@ -47,6 +47,8 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
             .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw))
             .IsRequired();
 
+        builder.Property(p => p.FollowsVersionNumber).HasColumnName("follows_version_number");
+
         builder.HasOne<Group>().WithMany().HasForeignKey(p => p.GroupId).OnDelete(DeleteBehavior.Cascade);
         // Deleting a Work (later slice) takes its Posts with it.
         builder.HasOne<Work>().WithMany().HasForeignKey(p => p.WorkId).OnDelete(DeleteBehavior.Cascade);
@@ -54,7 +56,9 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
         builder.HasOne<AppUser>().WithMany().HasForeignKey(p => p.AuthorId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(p => new { p.GroupId, p.PostedAt });
-        builder.HasIndex(p => p.WorkId);
+        builder.HasIndex(p => new { p.WorkId, p.GroupId });
         builder.HasIndex(p => p.VersionId);
+        // The same Version cannot be Posted to the same Group twice.
+        builder.HasIndex(p => new { p.GroupId, p.VersionId }).IsUnique();
     }
 }

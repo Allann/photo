@@ -40,12 +40,12 @@ public static class CritiqueEndpoints
         if (memberId is null) return Results.Unauthorized();
 
         var pid = new PostId(id);
-        var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == pid, ct);
-        if (post is null) return Results.NotFound();
+        var (post, gate) = await PostEndpoints.OpenAsync(db, pid, await PostViewer.FromAsync(context, db, ct), ct);
+        if (gate is not null) return gate;
         if (await db.Critiques.AnyAsync(c => c.PostId == pid && c.CriticId == memberId, ct))
             return Results.Conflict("You have already Critiqued this Post.");
 
-        var group = await db.Groups.SingleAsync(g => g.Id == post.GroupId, ct);
+        var group = await db.Groups.SingleAsync(g => g.Id == post!.GroupId, ct);
         var criteria = await db.CritiqueCriteria.ToListAsync(ct);
 
         CritiqueEntity critique;
@@ -53,7 +53,7 @@ public static class CritiqueEndpoints
         {
             var scores = (request.Scores ?? []).Select(s => new CriterionScore(s.Criterion, new CritiqueScore(s.Score))).ToList();
             critique = CritiqueEntity.Submit(
-                post, group, memberId, criteria, scores, CritiqueText.FromOptional(request.Text), new UtcTimestamp(DateTime.UtcNow));
+                post!, group, memberId, criteria, scores, CritiqueText.FromOptional(request.Text), new UtcTimestamp(DateTime.UtcNow));
         }
         catch (CritiqueRejectedException ex) { return Results.UnprocessableEntity(ex.Message); }
         catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
@@ -69,7 +69,8 @@ public static class CritiqueEndpoints
     private static async Task<IResult> List(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var pid = new PostId(id);
-        if (!await PostEndpoints.IsVisibleAsync(db, pid, context.GetMemberId(), ct)) return Results.NotFound();
+        var (_, gate) = await PostEndpoints.OpenAsync(db, pid, await PostViewer.FromAsync(context, db, ct), ct);
+        if (gate is not null) return gate;
 
         var critiques = await db.Critiques.Where(c => c.PostId == pid).OrderBy(c => c.SubmittedAt).ToListAsync(ct);
         return Results.Ok(await ResponsesAsync(db, critiques, ct));
@@ -78,7 +79,8 @@ public static class CritiqueEndpoints
     private static async Task<IResult> Aggregate(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var pid = new PostId(id);
-        if (!await PostEndpoints.IsVisibleAsync(db, pid, context.GetMemberId(), ct)) return Results.NotFound();
+        var (_, gate) = await PostEndpoints.OpenAsync(db, pid, await PostViewer.FromAsync(context, db, ct), ct);
+        if (gate is not null) return gate;
 
         var critiques = await db.Critiques.Where(c => c.PostId == pid).ToListAsync(ct);
         var criteria = await db.CritiqueCriteria.ToDictionaryAsync(c => c.Code, ct);

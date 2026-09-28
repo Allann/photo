@@ -2,22 +2,27 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { auth } from "@/lib/auth"
-import { serverApi } from "@/lib/api/server"
+import { serverApi, serverApiWithGate } from "@/lib/api/server"
 import { PublicHeader } from "@/components/layout/public-header"
 import { ExifDisplay } from "@/components/exif-display"
 import { DeletePostButton } from "@/components/delete-post-button"
 import { AppreciateButton } from "@/components/appreciate-button"
 import { CritiquePanel } from "@/components/critique-panel"
 import { CritiqueAggregatePanel, CritiqueList } from "@/components/critique-summary"
+import { FollowUpLinks } from "@/components/follow-up-links"
 import { getImageSrc } from "@/lib/image"
-import type { Critique, CritiqueAggregate, CritiqueCriterion, Post } from "@/lib/types"
+import type { Critique, CritiqueAggregate, CritiqueCriterion, FollowUpThread, PaidTierRequired, Post } from "@/lib/types"
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const session = await auth()
-  // Guests get 404 for a Post without Owner Approval, same as a missing one.
-  const post = await serverApi<Post>(`/posts/${id}`)
+  // Guests get 404 for a Post without Owner Approval, same as a missing one. A Free Tier Member opening an
+  // earlier Post of a Follow-up gets 403 with the latest Post to point them at.
+  const { data: post, gate } = await serverApiWithGate<Post, PaidTierRequired>(`/posts/${id}`)
+  if (gate) return <PaidTierGate latestPostId={gate.latestPostId} />
   if (!post) notFound()
+
+  const thread = await serverApi<FollowUpThread>(`/posts/${id}/follow-ups`)
 
   const isAuthor = session?.user?.id === post.memberId
   const showCritique = post.critiqueRequested || post.critiqueCount > 0
@@ -82,6 +87,10 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
         {post.exif && <ExifDisplay exif={post.exif} />}
 
+        {thread && (
+          <FollowUpLinks thread={thread} currentPostId={post.id} ownerAlias={post.memberAlias} viewerIsGuest={!session} />
+        )}
+
         {post.versionNote && (
           <div>
             <p className="text-xs uppercase tracking-wider text-zinc-500 mb-1">Version Note</p>
@@ -114,6 +123,30 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         )}
 
         {isAuthor && <DeletePostButton postId={post.id} groupId={post.groupId} />}
+      </div>
+    </div>
+  )
+}
+
+function PaidTierGate({ latestPostId }: { latestPostId: string }) {
+  return (
+    <div className="min-h-screen bg-zinc-950">
+      <PublicHeader />
+      <div className="max-w-md mx-auto px-4 py-24 text-center space-y-4">
+        <p className="text-xs uppercase tracking-wider text-amber-500">Paid Tier</p>
+        <h1 className="text-lg font-medium text-zinc-100">This is an earlier Version</h1>
+        <p className="text-sm text-zinc-400">
+          The owner has Posted a later Version to this Group. Paid Tier Members can step through every Version and
+          see how the Work progressed.
+        </p>
+        <div className="flex justify-center gap-4 text-sm">
+          <Link href={`/post/${latestPostId}`} className="text-amber-500 hover:text-amber-400">
+            See the latest Version →
+          </Link>
+          <Link href="/account" className="text-zinc-400 hover:text-zinc-200">
+            Upgrade to Paid Tier
+          </Link>
+        </div>
       </div>
     </div>
   )

@@ -139,3 +139,31 @@ export interface CritiqueAggregate {
   critiqueCount: number
   criteria: { criterion: string; label: string; type: CriterionType; mean: number; count: number }[]
 }
+
+/** One Post in a Work's Follow-up thread within a Group, as the viewer may see it. */
+export interface FollowUpEntry {
+  postId: string | null
+  versionNumber: number
+  postedAt: string | null
+  /** The owner deleted this Post or its Version. */
+  removed: boolean
+  canOpen: boolean
+  critiquedByViewer: boolean
+  thumbnailId: string | null
+  versionNote: string | null
+  critiqueCount: number | null
+}
+
+/** A Work's Posts in one Group, oldest Version first. */
+export interface FollowUpThread {
+  latestPostId: string
+  /** The owner and Paid Tier Members can open every Post and see the progression. */
+  seesProgression: boolean
+  posts: FollowUpEntry[]
+}
+
+/** Sent with 403 when a Member opens an earlier Post of a Follow-up without the Paid Tier. */
+export interface PaidTierRequired {
+  latestPostId: string
+  message: string
+}

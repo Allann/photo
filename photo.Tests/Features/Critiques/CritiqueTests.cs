@@ -152,9 +152,9 @@ public class CritiqueTests(PhotoApiFactory factory)
         await first.Client(factory).CritiqueAsync(post.Id, text: "Strong subject.");
         await second.Client(factory).CritiqueAsync(post.Id, _ => 4);
 
-        var list = await factory.CreateClient().GetFromJsonAsync<List<CritiqueResponse>>($"/posts/{post.Id}/critiques");
+        var list = (await factory.CreateClient().GetFromJsonAsync<List<CritiqueResponse>>($"/posts/{post.Id}/critiques"))!;
 
-        Assert.Equal([first.Id, second.Id], list!.Select(c => c.CriticId));
+        Assert.Equal([first.Id, second.Id], list.Select(c => c.CriticId));
         Assert.Equal("Strong subject.", list[0].Text);
         Assert.All(list[1].Scores, s => Assert.Equal(4, s.Score));
         var reloaded = await factory.CreateClient().GetFromJsonAsync<PostResponse>($"/posts/{post.Id}");

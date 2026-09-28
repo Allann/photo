@@ -26,3 +26,24 @@ public sealed record PostResponse(
     int CritiqueCount,
     ExifResponse Exif,
     DateTime PostedAt);
+
+/// <summary>Sent with 403 when a Member opens an earlier Post of a Follow-up without the Paid Tier.</summary>
+public sealed record PaidTierRequiredResponse(Guid LatestPostId, string Message);
+
+/// <summary>One Post in a Work's Follow-up thread within a Group, as the viewer may see it.</summary>
+public sealed record FollowUpEntryResponse(
+    Guid? PostId,
+    int VersionNumber,
+    DateTime? PostedAt,
+    bool Removed,
+    bool CanOpen,
+    bool CritiquedByViewer,
+    string? ThumbnailId,
+    string? VersionNote,
+    int? CritiqueCount);
+
+/// <summary>
+/// A Work's Posts in one Group, oldest Version first. <see cref="SeesProgression"/> is true for the owner and
+/// Paid Tier Members, who can open every entry.
+/// </summary>
+public sealed record FollowUpThreadResponse(Guid LatestPostId, bool SeesProgression, IReadOnlyList<FollowUpEntryResponse> Posts);

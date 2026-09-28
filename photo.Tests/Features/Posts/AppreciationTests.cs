@@ -125,7 +125,7 @@ public class AppreciationTests(PhotoApiFactory factory)
         var now = new UtcTimestamp(DateTime.UtcNow);
         var active = ActiveGroup.Create(new GroupName("Archived Birders"), owner, now);
         var work = Work.Share(owner, new IngestResult(new BlobId("m.jpg"), new BlobId("t.jpg"), ExifSummary.Empty), null, now);
-        var post = Post.Create(work, work.CurrentVersion.Id, active, owner, true, false, now);
+        var post = Post.Create(work, work.CurrentVersion.Id, active, owner, true, false, now, []);
         var archived = active.MarkDormant(new DateOnly(2026, 1, 1)).Archive(owner, now);
 
         Assert.Throws<InvalidOperationException>(() => Appreciation.Give(post, archived, new MemberId(Guid.NewGuid()), now));

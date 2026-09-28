@@ -20,7 +20,7 @@ public class CritiqueDomainTests
     {
         var group = ActiveGroup.Create(new GroupName("Critique Circle"), Author, Now);
         var work = Work.Share(Author, new IngestResult(new BlobId("m.jpg"), new BlobId("t.jpg"), ExifSummary.Empty), null, Now);
-        return (Post.Create(work, work.CurrentVersion.Id, group, Author, true, true, Now), group);
+        return (Post.Create(work, work.CurrentVersion.Id, group, Author, true, true, Now, []), group);
     }
 
     [Fact]

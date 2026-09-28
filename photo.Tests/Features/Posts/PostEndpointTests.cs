@@ -121,7 +121,7 @@ public class PostEndpointTests(PhotoApiFactory factory)
     {
         var (group, _, client, work) = await MemberWithWorkInGroupAsync();
         var approved = await PostAsync(client, group.Id, work.Id, ownerApproved: true);
-        var membersOnly = await PostAsync(client, group.Id, work.Id, ownerApproved: false);
+        var membersOnly = await PostAsync(client, group.Id, (await client.ShareWorkAsync()).Id, ownerApproved: false);
 
         var guestView = await factory.CreateClient().GetFromJsonAsync<List<PostResponse>>($"/groups/{group.Id}/posts");
         var memberView = await (await factory.MemberAsync()).Client(factory).GetFromJsonAsync<List<PostResponse>>($"/groups/{group.Id}/posts");
@@ -135,7 +135,7 @@ public class PostEndpointTests(PhotoApiFactory factory)
     {
         var (group, _, client, work) = await MemberWithWorkInGroupAsync();
         var hidden = await PostAsync(client, group.Id, work.Id, ownerApproved: false);
-        var shown = await PostAsync(client, group.Id, work.Id, ownerApproved: true);
+        var shown = await PostAsync(client, group.Id, (await client.ShareWorkAsync()).Id, ownerApproved: true);
         var guest = factory.CreateClient();
 
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/posts/{hidden.Id}")).StatusCode);

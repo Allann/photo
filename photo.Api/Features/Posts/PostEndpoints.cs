@@ -19,6 +19,7 @@ public static class PostEndpoints
         app.MapGet("/groups/{groupId:guid}/posts", ListForGroup);
         app.MapGet("/posts/feed", Feed).RequireAuthorization();
         app.MapGet("/posts/{id:guid}", Get);
+        app.MapGet("/posts/{id:guid}/follow-ups", FollowUps);
         app.MapDelete("/posts/{id:guid}", Delete).RequireAuthorization();
         app.MapPost("/posts/{id:guid}/appreciation", Appreciate).RequireAuthorization();
         app.MapDelete("/posts/{id:guid}/appreciation", Unappreciate).RequireAuthorization();
@@ -50,13 +51,15 @@ public static class PostEndpoints
         if (!work.IsOwnedBy(memberId)) return Results.Forbid();
 
         var versionId = request.VersionId is { } v ? new VersionId(v) : work.CurrentVersion.Id;
+        var postsOfWorkInGroup = await db.Posts.Where(p => p.WorkId == wid && p.GroupId == gid).ToListAsync(ct);
 
         Post post;
         try
         {
             post = Post.Create(work, versionId, group, memberId,
-                request.OwnerApproved, request.CritiqueRequested, new UtcTimestamp(DateTime.UtcNow));
+                request.OwnerApproved, request.CritiqueRequested, new UtcTimestamp(DateTime.UtcNow), postsOfWorkInGroup);
         }
+        catch (DuplicatePostException ex) { return Results.Conflict(ex.Message); }
         catch (PostRejectedException ex) { return Results.BadRequest(ex.Message); }
 
         db.Posts.Add(post);
@@ -66,16 +69,16 @@ public static class PostEndpoints
         return Results.Created($"/posts/{post.Id.Id}", response);
     }
 
-    /// <summary>Signed-in Members see every Post; guests only Owner Approved ones.</summary>
+    /// <summary>Guests see only Owner Approved Posts; earlier Posts of a Follow-up are omitted unless the viewer can open them.</summary>
     private static async Task<IResult> ListForGroup(Guid groupId, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var gid = new GroupId(groupId);
         if (!await db.Groups.AnyAsync(g => g.Id == gid, ct)) return Results.NotFound();
 
-        var posts = db.Posts.Where(p => p.GroupId == gid);
-        if (context.GetMemberId() is null) posts = posts.Where(p => p.OwnerApproved);
+        var viewer = await PostViewer.FromAsync(context, db, ct);
+        var posts = db.Posts.Where(p => p.GroupId == gid).OpenableBy(db, viewer);
 
-        return Results.Ok(await Query(db, posts, context.GetMemberId()).ToListAsync(ct));
+        return Results.Ok(await Query(db, posts, viewer.MemberId).ToListAsync(ct));
     }
 
     /// <summary>The Member's feed across the Groups they have joined.</summary>
@@ -84,25 +87,52 @@ public static class PostEndpoints
         var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
+        var viewer = await PostViewer.FromAsync(context, db, ct);
         var joined = db.GroupMemberships.Where(m => m.MemberId == memberId).Select(m => m.GroupId);
-        var posts = db.Posts.Where(p => joined.Contains(p.GroupId));
+        var posts = db.Posts.Where(p => joined.Contains(p.GroupId)).OpenableBy(db, viewer);
 
         return Results.Ok(await Query(db, posts, memberId).Take(100).ToListAsync(ct));
     }
 
+    /// <summary>
+    /// Guests get 404 for anything they cannot open, as if it did not exist. A Member who cannot open an
+    /// earlier Post of a Follow-up gets 403 with the latest Post's id, so the page can offer the Paid Tier prompt.
+    /// </summary>
     private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
     {
         var pid = new PostId(id);
-        var post = await Query(db, db.Posts.Where(p => p.Id == pid), context.GetMemberId()).SingleOrDefaultAsync(ct);
+        var viewer = await PostViewer.FromAsync(context, db, ct);
+        var (post, gate) = await OpenAsync(db, pid, viewer, ct);
+        if (gate is not null) return gate;
 
-        // A Post without Owner Approval does not exist as far as guests are concerned.
-        if (post is null || (!post.OwnerApproved && context.GetMemberId() is null)) return Results.NotFound();
-        return Results.Ok(post);
+        return Results.Ok(await Query(db, db.Posts.Where(p => p.Id == post!.Id), viewer.MemberId).SingleAsync(ct));
     }
 
-    /// <summary>Whether the viewer may see the Post: guests only see Owner Approved Posts. <paramref name="viewer"/> is null for guests.</summary>
-    internal static Task<bool> IsVisibleAsync(PhotoDbContext db, PostId id, MemberId? viewer, CancellationToken ct) =>
-        db.Posts.AnyAsync(p => p.Id == id && (viewer != null || p.OwnerApproved), ct);
+    /// <summary>
+    /// Every Post of the same Work in the same Group, in Version order, with what this viewer may open.
+    /// Posts that are gone (deleted, or their Version deleted) appear as "removed by owner".
+    /// </summary>
+    private static async Task<IResult> FollowUps(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var viewer = await PostViewer.FromAsync(context, db, ct);
+        var (post, gate) = await OpenAsync(db, new PostId(id), viewer, ct);
+        if (gate is not null) return gate;
+
+        return Results.Ok(await FollowUpThread.BuildAsync(db, post!, viewer, ct));
+    }
+
+    /// <summary>The Post, or the response to send when this viewer may not open it.</summary>
+    internal static async Task<(Post? Post, IResult? Gate)> OpenAsync(PhotoDbContext db, PostId id, PostViewer viewer, CancellationToken ct)
+    {
+        var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (post is null || (viewer.IsGuest && !post.OwnerApproved)) return (null, Results.NotFound());
+        if (await FollowUpVisibility.CanOpenAsync(db, id, viewer, ct)) return (post, null);
+        if (viewer.IsGuest) return (null, Results.NotFound());
+
+        var latest = await FollowUpThread.LatestPostIdAsync(db, post, ct);
+        return (null, Results.Json(new PaidTierRequiredResponse(latest.Id, "Earlier Versions in a Follow-up are a Paid Tier feature."),
+            statusCode: StatusCodes.Status403Forbidden));
+    }
 
     /// <summary>The owner deletes their Post. The Work and its Versions are kept.</summary>
     private static async Task<IResult> Delete(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)
@@ -191,7 +221,7 @@ public static class PostEndpoints
             v.MasterId.Value,
             v.ThumbnailId.Value,
             w.ShootingContext == null ? null : w.ShootingContext.Value,
-            v.Note == null ? null : v.Note.Value,
+            v.Note == null ? null : v.Note!.Value,
             p.CritiqueRequested,
             p.OwnerApproved,
             db.Appreciations.Count(a => a.PostId == p.Id),
