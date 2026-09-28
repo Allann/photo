@@ -89,6 +89,11 @@ internal sealed class WorkVersionConfiguration : IEntityTypeConfiguration<WorkVe
             .HasConversion(b => b.Value, raw => new BlobId(raw))
             .IsRequired();
 
+        builder.Property(v => v.Note)
+            .HasColumnName("version_note")
+            .HasMaxLength(VersionNote.MaxLength)
+            .HasConversion(n => n!.Value, raw => new VersionNote(raw));
+
         builder.Property(v => v.CreatedAt)
             .HasColumnName("created_at")
             .HasConversion(ts => ts.Value, raw => new UtcTimestamp(raw))

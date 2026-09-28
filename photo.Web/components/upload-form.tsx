@@ -2,9 +2,8 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { PostToGroupFields, noPost, type PostChoice } from "@/components/post-to-group-fields"
+import { photoFileError } from "@/lib/photo-file"
 import type { Group } from "@/lib/types"
-
-const MAX_BYTES = 25 * 1024 * 1024
 
 export type SubmitResult = { ok: true } | { ok: false; error: string }
 
@@ -32,15 +31,9 @@ export function UploadForm({ groups = [], defaultGroupId, onSubmit }: Props) {
 
     if (!selected) return
 
-    if (selected.type !== "image/jpeg") {
-      setFileError("Only JPEG files are accepted.")
-      return
-    }
-    if (selected.size > MAX_BYTES) {
-      setFileError("File must be under 25 MB.")
-      return
-    }
-    setFile(selected)
+    const error = photoFileError(selected)
+    if (error) setFileError(error)
+    else setFile(selected)
   }
 
   async function handleSubmit(e: FormEvent) {

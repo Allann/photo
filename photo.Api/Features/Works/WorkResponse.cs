@@ -22,10 +22,11 @@ public sealed record VersionResponse(
     string MasterId,
     string ThumbnailId,
     ExifResponse Exif,
+    string? Note,
     DateTime CreatedAt)
 {
     public static VersionResponse From(WorkVersion v) =>
-        new(v.Id.Id, v.Number, v.MasterId.Value, v.ThumbnailId.Value, ExifResponse.From(v.Exif), v.CreatedAt.Value);
+        new(v.Id.Id, v.Number, v.MasterId.Value, v.ThumbnailId.Value, ExifResponse.From(v.Exif), v.Note?.Value, v.CreatedAt.Value);
 }
 
 /// <summary>A Work as its owner sees it in the Studio.</summary>

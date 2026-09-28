@@ -48,4 +48,11 @@ internal static class TestImages
         if (shootingContext is not null) form.Add(new StringContent(shootingContext), "shootingContext");
         return form;
     }
+
+    public static MultipartFormDataContent VersionForm(byte[] photo, string? versionNote = null)
+    {
+        var form = Form(photo);
+        if (versionNote is not null) form.Add(new StringContent(versionNote), "versionNote");
+        return form;
+    }
 }

@@ -56,6 +56,7 @@ const post = (id: string, blob: string, alias: string, context: string | null): 
   masterId: `${blob}-master.jpg`,
   thumbnailId: `${blob}-thumb.jpg`,
   shootingContext: context,
+  versionNote: null,
   critiqueRequested: true,
   ownerApproved: true,
   appreciationCount: 0,

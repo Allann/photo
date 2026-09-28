@@ -20,6 +20,7 @@ public static class WorkEndpoints
         group.MapGet("/mine", ListMine);
         group.MapGet("/{id:guid}", Get);
         group.MapMethods("/{id:guid}", ["PATCH"], Update);
+        group.MapPost("/{id:guid}/versions", AddVersion).DisableAntiforgery();
 
         return app;
     }
@@ -56,6 +57,42 @@ public static class WorkEndpoints
         await db.SaveChangesAsync(ct);
 
         return Results.Created($"/works/{work.Id.Id}", WorkResponse.From(work));
+    }
+
+    /// <summary>The owner uploads the next Version of a Work they chose; it becomes the current Version.</summary>
+    private static async Task<IResult> AddVersion(
+        Guid id,
+        IFormFile? photo,
+        [Microsoft.AspNetCore.Mvc.FromForm] string? versionNote,
+        HttpContext context,
+        IImageIngestService ingest,
+        PhotoDbContext db,
+        CancellationToken ct)
+    {
+        var (work, error) = await LoadOwnedAsync(id, context, db, ct);
+        if (error is not null) return error;
+        if (photo is null) return Results.BadRequest("A photo is required.");
+
+        VersionNote? note;
+        try { note = VersionNote.FromOptional(versionNote); }
+        catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
+
+        IngestResult result;
+        try
+        {
+            await using var stream = photo.OpenReadStream();
+            result = await ingest.IngestAsync(stream, work!.OwnerId, ct);
+        }
+        catch (ImageValidationException ex)
+        {
+            return Results.BadRequest(ex.Message);
+        }
+
+        var version = work.AddVersion(result, note, new UtcTimestamp(DateTime.UtcNow));
+        await db.SaveChangesAsync(ct);
+
+        var postCounts = await PostCountsAsync(db, [work.Id], ct);
+        return Results.Created($"/works/{work.Id.Id}/versions/{version.Number}", WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id)));
     }
 
     private static async Task<IResult> ListMine(HttpContext context, PhotoDbContext db, CancellationToken ct)

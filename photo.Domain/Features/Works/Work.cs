@@ -34,14 +34,17 @@ public sealed class Work
             ShootingContext = shootingContext,
             CreatedAt = now,
         };
-        work._versions.Add(new WorkVersion(work.Id, 1, ingest, now));
+        work._versions.Add(new WorkVersion(work.Id, 1, ingest, note: null, now));
         return work;
     }
 
-    /// <summary>Adds a later Version, which becomes the current Version. Existing Posts keep theirs.</summary>
-    public WorkVersion AddVersion(IngestResult ingest, UtcTimestamp now)
+    /// <summary>
+    /// Adds a later Version, which becomes the current Version. Existing Posts keep theirs.
+    /// Works are never merged automatically: the owner always chooses which Work a Version joins.
+    /// </summary>
+    public WorkVersion AddVersion(IngestResult ingest, VersionNote? note, UtcTimestamp now)
     {
-        var version = new WorkVersion(Id, _versions.Max(v => v.Number) + 1, ingest, now);
+        var version = new WorkVersion(Id, _versions.Max(v => v.Number) + 1, ingest, note, now);
         _versions.Add(version);
         return version;
     }

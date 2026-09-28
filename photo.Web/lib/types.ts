@@ -45,6 +45,8 @@ export interface Version {
   masterId: string
   thumbnailId: string
   exif: ExifData
+  /** What changed from the previous Version, if the owner said. */
+  note: string | null
   createdAt: string
 }
 
@@ -73,6 +75,7 @@ export interface Post {
   masterId: string
   thumbnailId: string
   shootingContext: string | null
+  versionNote: string | null
   critiqueRequested: boolean
   ownerApproved: boolean
   appreciationCount: number

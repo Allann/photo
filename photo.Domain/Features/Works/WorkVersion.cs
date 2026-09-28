@@ -14,11 +14,12 @@ public sealed class WorkVersion
     public BlobId MasterId { get; private set; } = null!;
     public BlobId ThumbnailId { get; private set; } = null!;
     public ExifSummary Exif { get; private set; } = null!;
+    public VersionNote? Note { get; private set; }
     public UtcTimestamp CreatedAt { get; private set; } = null!;
 
     private WorkVersion() { }
 
-    internal WorkVersion(WorkId workId, int number, IngestResult ingest, UtcTimestamp createdAt)
+    internal WorkVersion(WorkId workId, int number, IngestResult ingest, VersionNote? note, UtcTimestamp createdAt)
     {
         Id = new VersionId(Guid.NewGuid());
         WorkId = workId;
@@ -26,6 +27,7 @@ public sealed class WorkVersion
         MasterId = ingest.MasterId;
         ThumbnailId = ingest.ThumbnailId;
         Exif = ingest.Exif;
+        Note = note;
         CreatedAt = createdAt;
     }
 }

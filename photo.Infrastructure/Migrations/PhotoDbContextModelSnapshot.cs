@@ -373,6 +373,11 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("character varying(512)")
                         .HasColumnName("master_blob_id");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("version_note");
+
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");

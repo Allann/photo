@@ -153,6 +153,7 @@ public static class PostEndpoints
             v.MasterId.Value,
             v.ThumbnailId.Value,
             w.ShootingContext == null ? null : w.ShootingContext.Value,
+            v.Note == null ? null : v.Note.Value,
             p.CritiqueRequested,
             p.OwnerApproved,
             0,

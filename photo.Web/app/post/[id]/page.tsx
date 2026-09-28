@@ -61,6 +61,13 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
         {post.exif && <ExifDisplay exif={post.exif} />}
 
+        {post.versionNote && (
+          <div>
+            <p className="text-xs uppercase tracking-wider text-zinc-500 mb-1">Version Note</p>
+            <p className="text-sm text-zinc-300 whitespace-pre-line">{post.versionNote}</p>
+          </div>
+        )}
+
         {post.shootingContext && (
           <div>
             <p className="text-xs uppercase tracking-wider text-zinc-500 mb-1">Shooting context</p>

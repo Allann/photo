@@ -27,6 +27,20 @@ export async function shareWork(form: FormData): Promise<ActionResult<Work>> {
   return { ok: true, value: (await res.json()) as Work }
 }
 
+/** Uploads the next Version of the Member's own Work; it becomes the current Version. */
+export async function addVersion(workId: string, form: FormData): Promise<ActionResult<Work>> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}/works/${workId}/versions`, { method: "POST", headers, body: form })
+  if (res.status === 403) return { ok: false, error: "You can only add Versions to your own Works." }
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  revalidatePath(`/studio/works/${workId}`)
+  return { ok: true, value: (await res.json()) as Work }
+}
+
 export async function updateShootingContext(workId: string, shootingContext: string): Promise<ActionResult> {
   const headers = await authHeader()
   if (!headers) return { ok: false, error: "Please sign in again." }

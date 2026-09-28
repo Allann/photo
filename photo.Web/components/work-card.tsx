@@ -1,5 +1,6 @@
 "use client"
 import Image from "next/image"
+import Link from "next/link"
 import { useState } from "react"
 import { ExifDisplay } from "@/components/exif-display"
 import { updateShootingContext } from "@/lib/actions/works"
@@ -50,6 +51,12 @@ export function WorkCard({ work, children }: Props) {
         </div>
 
         <ExifDisplay exif={version.exif} />
+
+        {version.note && <p className="text-xs text-zinc-500">{version.note}</p>}
+
+        <Link href={`/studio/works/${work.id}`} className="block text-xs text-amber-500 hover:text-amber-400">
+          {work.versions.length === 1 ? "Add a Version…" : `All ${work.versions.length} Versions · add another…`}
+        </Link>
 
         {editing ? (
           <div className="space-y-2">

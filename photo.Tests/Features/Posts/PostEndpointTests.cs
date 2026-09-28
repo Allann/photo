@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using photo.Api.Features.Groups;
 using photo.Api.Features.Posts;
 using photo.Api.Features.Works;
-using photo.Domain.Features.ImageIngest;
-using photo.Domain.Features.Shared;
-using photo.Domain.Features.Works;
 using photo.Tests.Fixtures;
 using Xunit;
 
@@ -83,13 +80,7 @@ public class PostEndpointTests(PhotoApiFactory factory)
         var (group, _, client, work) = await MemberWithWorkInGroupAsync();
         var post = await PostAsync(client, group.Id, work.Id);
 
-        await using (var db = factory.CreateDbContext())
-        {
-            var stored = await db.Works.SingleAsync(w => w.Id == new WorkId(work.Id));
-            stored.AddVersion(new IngestResult(new BlobId($"v2/{Guid.NewGuid()}-master.jpg"), new BlobId($"v2/{Guid.NewGuid()}-thumb.jpg"), ExifSummary.Empty),
-                new UtcTimestamp(DateTime.UtcNow));
-            await db.SaveChangesAsync();
-        }
+        await client.AddVersionAsync(work.Id, "pulled highlights back");
 
         var reloaded = await client.GetFromJsonAsync<PostResponse>($"/posts/{post.Id}");
         Assert.Equal(work.CurrentVersion.Id, reloaded!.VersionId);
