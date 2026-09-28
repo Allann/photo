@@ -30,4 +30,14 @@ public sealed class PhotographerToolsTests
         Assert.True(double.IsPositiveInfinity(result.FarFocusDistanceMetres));
         Assert.Equal(39.5978d, result.HorizontalAngleOfViewDegrees, 3);
     }
+
+    [Fact]
+    public void CalculateExposureTriangle_returns_ev100_and_iso_adjusted_ev()
+    {
+        var result = PhotographerTools.CalculateExposureTriangle(new ExposureTriangleInput(
+            new Aperture(2.8d), new ShutterSpeed(1d / 60d), new IsoSensitivity(400d)));
+
+        Assert.Equal(8.88d, result.Ev100, 2);
+        Assert.Equal(6.88d, result.EvAtSelectedIso, 2);
+    }
 }

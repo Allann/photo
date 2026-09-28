@@ -244,6 +244,13 @@ public sealed partial class GeneralSettings : SettingsNode
     [ObservableProperty] public partial FaceSettings Face { get; set; } = new();
 }
 
+/// <summary>Preferences shared by every photographer tool window.</summary>
+public sealed partial class PhotographyToolsSettings : SettingsNode
+{
+    [ObservableProperty] public partial bool SyncExif { get; set; } = true;
+    [ObservableProperty] public partial bool UseAiContext { get; set; }
+}
+
 /// <summary>
 /// App-wide UI preferences (the original configStore). One instance per process, shared by every
 /// window; saved to ui-settings.json shortly after any change.
@@ -273,6 +280,7 @@ public sealed partial class UiSettings : SettingsNode
     [ObservableProperty] public partial VideoSettings Video { get; set; } = new();
     [ObservableProperty] public partial ImageEditorSettings ImageEditor { get; set; } = new();
     [ObservableProperty] public partial ImageViewerSettings ImageViewer { get; set; } = new();
+    [ObservableProperty] public partial PhotographyToolsSettings Tools { get; set; } = new();
     [ObservableProperty] public partial GeneralSettings Settings { get; set; } = new();
 
     /// <summary>Raised on the UI thread-agnostic path after any section property changes.</summary>

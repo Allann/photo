@@ -173,6 +173,11 @@ public partial class MainWindow : Window
 
     void OnSettingsClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e) => SettingsWindow.Open(this);
 
+    void OnPhotographyToolsClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_vm is not null) PhotographyToolsPrototypeWindow.Open(this, _vm.Content);
+    }
+
     // ---- Keyboard ------------------------------------------------------------------------
 
     void OnWindowKeyDown(object? sender, KeyEventArgs e)

@@ -28,6 +28,13 @@ public static class PhotographerTools
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(sensorDimensionMillimetres, 0d);
         return 2d * Math.Atan(sensorDimensionMillimetres / (2d * focalLength.Millimetres)) * 180d / Math.PI;
     }
+
+    /// <summary>Calculates exposure values from an aperture, exposure time, and ISO sensitivity.</summary>
+    public static ExposureTriangle CalculateExposureTriangle(ExposureTriangleInput input)
+    {
+        var ev100 = Math.Log2((input.Aperture.FNumber * input.Aperture.FNumber) / input.ShutterSpeed.Seconds);
+        return new ExposureTriangle(ev100, ev100 - Math.Log2(input.IsoSensitivity.Value / 100d));
+    }
 }
 
 public readonly record struct DepthOfFieldInput(SensorSize Sensor, FocalLength FocalLength, Aperture Aperture, SubjectDistance SubjectDistance);
@@ -35,3 +42,8 @@ public readonly record struct DepthOfFieldInput(SensorSize Sensor, FocalLength F
 public readonly record struct DepthOfField(double CircleOfConfusionMillimetres, double HyperfocalDistanceMetres,
     double NearFocusDistanceMetres, double FarFocusDistanceMetres, double NearDepthOfFieldMetres,
     double FarDepthOfFieldMetres, double HorizontalAngleOfViewDegrees, double VerticalAngleOfViewDegrees);
+
+public readonly record struct ExposureTriangleInput(Aperture Aperture, ShutterSpeed ShutterSpeed, IsoSensitivity IsoSensitivity);
+
+/// <summary>Exposure value at ISO 100 and at the selected ISO.</summary>
+public readonly record struct ExposureTriangle(double Ev100, double EvAtSelectedIso);

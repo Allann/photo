@@ -37,6 +37,8 @@
             <DockPanel Margin="0,8,0,8">
               <c:IconButton DockPanel.Dock="Bottom" Icon="settings" Size="Large" HorizontalAlignment="Center"
                             Tooltip="{i:T sidebar.settings}" Click="OnSettingsClick" />
+              <c:IconButton DockPanel.Dock="Bottom" Icon="camera-aperture" Size="Large" HorizontalAlignment="Center"
+                            Tooltip="Photography tools" Click="OnPhotographyToolsClick" />
               <ItemsControl ItemsSource="{Binding SidebarButtons}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>

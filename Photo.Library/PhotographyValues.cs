@@ -37,6 +37,30 @@ public readonly record struct SubjectDistance
     public double Metres { get; }
 }
 
+/// <summary>Exposure time in seconds.</summary>
+public readonly record struct ShutterSpeed
+{
+    public ShutterSpeed(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(seconds, 0d);
+        Seconds = seconds;
+    }
+
+    public double Seconds { get; }
+}
+
+/// <summary>ISO sensitivity using the ISO arithmetic scale.</summary>
+public readonly record struct IsoSensitivity
+{
+    public IsoSensitivity(double value)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, 0d);
+        Value = value;
+    }
+
+    public double Value { get; }
+}
+
 /// <summary>Physical sensor dimensions, with an optional preferred circle of confusion.</summary>
 public readonly record struct SensorSize
 {
