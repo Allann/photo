@@ -54,20 +54,7 @@ public static class GalleryEndpoints
         // signed-in Members get full resolution.
         var signedIn = context.GetMemberId() is not null;
 
-        var items = works.Select(w =>
-        {
-            var v = w.CurrentVersion;
-            return new GalleryWorkResponse(
-                w.Id.Id,
-                w.Exhibit!.Position,
-                v.Id.Id,
-                v.Number,
-                v.ThumbnailId.Value,
-                signedIn ? v.MasterId.Value : v.ThumbnailId.Value,
-                ExifResponse.From(v.Exif),
-                w.ShootingContext?.Value,
-                w.Exhibit.Since.Value);
-        }).ToList();
+        var items = works.Select(w => GalleryWorkResponse.From(w, signedIn)).ToList();
 
         return Results.Ok(new GalleryResponse(owner.Id.Id, owner.DisplayName.Value, total, number, size, items));
     }
@@ -98,6 +85,9 @@ public static class GalleryEndpoints
         if (error is not null) return error;
 
         work!.Unexhibit();
+        // Only Exhibited Works can be in a Series.
+        foreach (var series in await db.Series.Where(s => s.OwnerId == work.OwnerId).ToListAsync(ct))
+            series.Remove(work.Id);
         await db.SaveChangesAsync(ct);
         return Results.Ok(WorkResponse.From(work));
     }

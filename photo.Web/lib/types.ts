@@ -109,6 +109,23 @@ export interface Gallery {
   works: GalleryWork[]
 }
 
+/** A Series as its owner manages it in the Studio (Paid Tier). */
+export interface Series {
+  id: string
+  name: string
+  description: string | null
+  position: number
+  workIds: string[]
+}
+
+/** A Series in the Member Gallery, with its Works in the chosen order. */
+export interface GallerySeries {
+  id: string
+  name: string
+  description: string | null
+  works: GalleryWork[]
+}
+
 export type CriterionType = "technical" | "subjective"
 
 /** One dimension a Critique is scored on, 0–10. */

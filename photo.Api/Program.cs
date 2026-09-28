@@ -75,6 +75,7 @@ app.MapPostEndpoints();
 app.MapCritiqueEndpoints();
 app.MapCritiqueCriteriaEndpoints();
 app.MapGalleryEndpoints();
+app.MapSeriesEndpoints();
 app.MapImageEndpoints();
 
 app.Run();

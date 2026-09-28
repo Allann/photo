@@ -7,7 +7,8 @@ import { WorkCard } from "@/components/work-card"
 import { PostWorkPanel } from "@/components/post-work-panel"
 import { ExhibitToggle } from "@/components/exhibit-toggle"
 import { GalleryOrder } from "@/components/gallery-order"
-import type { Group, MemberProfile, Work } from "@/lib/types"
+import { SeriesManager } from "@/components/series-manager"
+import type { Group, MemberProfile, Series, Work } from "@/lib/types"
 
 // The Studio is private: only the signed-in owner's Works are ever listed here.
 export default async function StudioPage() {
@@ -18,6 +19,7 @@ export default async function StudioPage() {
   if (!works) redirect("/api/auth/signin")
   const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
   const me = await serverApi<MemberProfile>("/members/me")
+  const series = (await serverApi<Series[]>("/members/me/series")) ?? []
   const exhibited = works.filter(w => w.exhibited)
   const limit = me?.exhibitLimit ?? null
   const limitReached = limit !== null && exhibited.length >= limit
@@ -49,6 +51,8 @@ export default async function StudioPage() {
         </div>
 
         <GalleryOrder works={exhibited} />
+
+        <SeriesManager series={series} exhibited={exhibited} isPaidTier={me?.tier === "Paid"} />
 
         {works.length === 0 ? (
           <p className="text-sm text-zinc-500 py-24 text-center">

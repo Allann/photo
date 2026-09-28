@@ -478,6 +478,42 @@ namespace photo.Infrastructure.Migrations
                     b.ToTable("taxonomy_node", (string)null);
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Works.Series", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("series", (string)null);
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Works.Work", b =>
                 {
                     b.Property<Guid>("Id")
@@ -886,6 +922,46 @@ namespace photo.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Works.Series", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("photo.Domain.Features.Works.SeriesEntry", "_entries", b1 =>
+                        {
+                            b1.Property<Guid>("series_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("WorkId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("work_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.HasKey("series_id", "WorkId");
+
+                            b1.HasIndex("WorkId");
+
+                            b1.ToTable("series_work", (string)null);
+
+                            b1.HasOne("photo.Domain.Features.Works.Work", null)
+                                .WithMany()
+                                .HasForeignKey("WorkId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("series_id");
+                        });
+
+                    b.Navigation("_entries");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Works.Work", b =>

@@ -3,7 +3,7 @@ import { useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
 import Image from "next/image"
-import { useGallery } from "@/lib/api/gallery"
+import { useGallery, useGallerySeries } from "@/lib/api/gallery"
 import { ExifDisplay } from "@/components/exif-display"
 import { SiteHeader } from "@/components/layout/site-header"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,6 +15,7 @@ export default function MemberGalleryPage() {
   const { data: session, status } = useSession()
   // Wait for the session so signed-in Members are served full resolution from the first request.
   const { data: gallery, isLoading } = useGallery(memberId, session?.accessToken, status !== "loading")
+  const { data: series } = useGallerySeries(memberId, session?.accessToken, status !== "loading")
   const [selected, setSelected] = useState<GalleryWork | null>(null)
 
   useEffect(() => {
@@ -36,6 +37,28 @@ export default function MemberGalleryPage() {
             {gallery ? `${gallery.exhibitedCount} ${gallery.exhibitedCount === 1 ? "Work" : "Works"}` : " "}
           </p>
         </div>
+
+        {(series ?? []).filter(s => s.works.length > 0).map(s => (
+          <section key={s.id} aria-label={`Series ${s.name}`} className="mb-10">
+            <h2 className="text-sm font-medium text-zinc-100">{s.name}</h2>
+            {s.description && <p className="text-sm text-zinc-500 mt-1 max-w-2xl">{s.description}</p>}
+            <ol className="mt-3 flex gap-3 overflow-x-auto pb-2">
+              {s.works.map((work, i) => (
+                <li key={work.workId} className="shrink-0 w-56">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(work)}
+                    aria-label={`Open ${s.name} Work ${i + 1}`}
+                    className="relative block w-full overflow-hidden bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    style={{ aspectRatio: "4/3" }}
+                  >
+                    <Image src={getImageSrc(work.imageId)} alt="" fill className="object-cover" sizes="14rem" unoptimized />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
 
         {isLoading || status === "loading" ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
-import type { DeletionCost, Post, Work } from "@/lib/types"
+import type { DeletionCost, Post, Series, Work } from "@/lib/types"
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -184,4 +184,53 @@ export async function reorderGallery(workIds: string[]): Promise<ActionResult> {
 
   revalidatePath("/studio")
   return { ok: true, value: undefined }
+}
+
+async function sendJson(method: string, path: string, body?: unknown): Promise<ActionResult<Response>> {
+  const headers = await authHeader()
+  if (!headers) return { ok: false, error: "Please sign in again." }
+
+  const res = await fetch(`${process.env.API_URL}${path}`, {
+    method,
+    headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 403) {
+    const detail = (await res.json().catch(() => null)) as { message?: string } | null
+    return { ok: false, error: detail?.message ?? "You can only change your own Series." }
+  }
+  if (!res.ok) return failure(res)
+
+  revalidatePath("/studio")
+  return { ok: true, value: res }
+}
+
+/** Creates a Series (Paid Tier). */
+export async function createSeries(name: string, description: string): Promise<ActionResult<Series>> {
+  const result = await sendJson("POST", "/members/me/series", { name, description })
+  return result.ok ? { ok: true, value: (await result.value.json()) as Series } : result
+}
+
+/** Renames or re-describes a Series; an empty description clears it. */
+export async function updateSeries(seriesId: string, changes: { name?: string; description?: string }): Promise<ActionResult> {
+  const result = await sendJson("PATCH", `/series/${seriesId}`, changes)
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Sets the Works in a Series, in order. Only Exhibited Works can be included. */
+export async function setSeriesWorks(seriesId: string, workIds: string[]): Promise<ActionResult> {
+  const result = await sendJson("PUT", `/series/${seriesId}/works`, { workIds })
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Sets the order of the Member's Series; seriesIds must list each once. */
+export async function reorderSeries(seriesIds: string[]): Promise<ActionResult> {
+  const result = await sendJson("PUT", "/members/me/series/order", { seriesIds })
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Deletes a Series. Its Works stay Exhibited. */
+export async function deleteSeries(seriesId: string): Promise<ActionResult> {
+  const result = await sendJson("DELETE", `/series/${seriesId}`)
+  return result.ok ? { ok: true, value: undefined } : result
 }

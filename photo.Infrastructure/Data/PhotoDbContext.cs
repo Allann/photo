@@ -18,6 +18,7 @@ public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContex
     public DbSet<GroupMembership> GroupMemberships => Set<GroupMembership>();
     public DbSet<Work> Works => Set<Work>();
     public DbSet<WorkVersion> WorkVersions => Set<WorkVersion>();
+    public DbSet<Series> Series => Set<Series>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<Appreciation> Appreciations => Set<Appreciation>();
     public DbSet<Critique> Critiques => Set<Critique>();

@@ -1,4 +1,5 @@
 using photo.Api.Features.Works;
+using photo.Domain.Features.Works;
 
 namespace photo.Api.Features.MemberGallery;
 
@@ -15,7 +16,23 @@ public sealed record GalleryWorkResponse(
     string ImageId,
     ExifResponse Exif,
     string? ShootingContext,
-    DateTime ExhibitedAt);
+    DateTime ExhibitedAt)
+{
+    public static GalleryWorkResponse From(Work work, bool signedIn)
+    {
+        var v = work.CurrentVersion;
+        return new GalleryWorkResponse(
+            work.Id.Id,
+            work.Exhibit!.Position,
+            v.Id.Id,
+            v.Number,
+            v.ThumbnailId.Value,
+            signedIn ? v.MasterId.Value : v.ThumbnailId.Value,
+            ExifResponse.From(v.Exif),
+            work.ShootingContext?.Value,
+            work.Exhibit.Since.Value);
+    }
+}
 
 public sealed record GalleryResponse(
     Guid MemberId,
@@ -26,3 +43,24 @@ public sealed record GalleryResponse(
     IReadOnlyList<GalleryWorkResponse> Works);
 
 public sealed record GalleryOrderRequest(IReadOnlyList<Guid> WorkIds);
+
+public sealed record CreateSeriesRequest(string Name, string? Description);
+
+/// <summary>Null leaves a field unchanged; an empty Description clears it.</summary>
+public sealed record UpdateSeriesRequest(string? Name, string? Description);
+
+/// <summary>The Works in the Series, in order. Each must be one of the owner's Exhibited Works.</summary>
+public sealed record SeriesWorksRequest(IReadOnlyList<Guid> WorkIds);
+
+/// <summary>Must list each of the Member's Series exactly once.</summary>
+public sealed record SeriesOrderRequest(IReadOnlyList<Guid> SeriesIds);
+
+/// <summary>A Series as its owner manages it in the Studio.</summary>
+public sealed record SeriesResponse(Guid Id, string Name, string? Description, int Position, IReadOnlyList<Guid> WorkIds)
+{
+    public static SeriesResponse From(Series s) =>
+        new(s.Id.Id, s.Name.Value, s.Description?.Value, s.Position, s.Entries.Select(e => e.WorkId.Id).ToList());
+}
+
+/// <summary>A Series as the Member Gallery shows it, with its Works in order.</summary>
+public sealed record GallerySeriesResponse(Guid Id, string Name, string? Description, IReadOnlyList<GalleryWorkResponse> Works);
