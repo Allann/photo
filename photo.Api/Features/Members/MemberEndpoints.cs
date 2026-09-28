@@ -4,6 +4,8 @@ using photo.Api.Features.Shared;
 using photo.Domain.Features.Identity;
 using photo.Domain.Features.Shared;
 using photo.Infrastructure.Data;
+using photo.Infrastructure.Features.Identity;
+using photo.Infrastructure.Features.ImageIngest;
 
 namespace photo.Api.Features.Members;
 
@@ -49,6 +51,8 @@ public static class MemberEndpoints
         Alias alias;
         try { alias = new Alias(request.Alias ?? user.DisplayName.Value); }
         catch (ArgumentException) { return Results.BadRequest("Invalid alias."); }
+        if (string.Equals(alias.Value, DeletedMember.ShownAs, StringComparison.OrdinalIgnoreCase))
+            return Results.BadRequest("That alias is reserved.");
 
         user.UpdateProfile(alias, request.EditingSoftwarePreference);
         await db.SaveChangesAsync(ct);
@@ -56,20 +60,27 @@ public static class MemberEndpoints
         return Results.Ok(AuthEndpoints.ToResponse(user));
     }
 
+    /// <summary>
+    /// Deletes the caller's account (see <see cref="AccountDeletion"/>). <c>?keepPosts=true</c> keeps their Posts,
+    /// anonymised. Afterwards their tokens are rejected.
+    /// </summary>
     private static async Task<IResult> DeleteMe(
+        bool? keepPosts,
         HttpContext context,
         PhotoDbContext db,
+        IBlobStorageService blobs,
+        IKeycloakAdminService keycloak,
+        ILoggerFactory logs,
         CancellationToken ct)
     {
         var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
-        var affected = await db.Set<ActiveMember>()
-            .Where(u => u.Id == memberId)
-            .ExecuteUpdateAsync(s => s.SetProperty(
-                u => EF.Property<string>(u, "account_status"), "PendingDeletion"), ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
+        if (user is null or DeletedMember) return Results.NotFound();
 
-        return affected == 0 ? Results.NotFound() : Results.Accepted();
+        await AccountDeletion.DeleteAsync(db, blobs, keycloak, logs.CreateLogger(nameof(AccountDeletion)), user, keepPosts == true, ct);
+        return Results.NoContent();
     }
 
 }

@@ -465,7 +465,8 @@ namespace photo.Infrastructure.Migrations
 
                     b.HasIndex("DisplayName")
                         .IsUnique()
-                        .HasDatabaseName("ix_app_user_display_name");
+                        .HasDatabaseName("ix_app_user_display_name")
+                        .HasFilter("account_status <> 'Deleted'");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -475,6 +476,27 @@ namespace photo.Infrastructure.Migrations
                     b.HasDiscriminator<string>("account_status").HasValue("AppUser");
 
                     b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Identity.DataExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("data_export", (string)null);
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Moderation.Report", b =>
@@ -912,6 +934,13 @@ namespace photo.Infrastructure.Migrations
                     b.HasDiscriminator().HasValue("Active");
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Identity.DeletedMember", b =>
+                {
+                    b.HasBaseType("photo.Domain.Features.Identity.AppUser");
+
+                    b.HasDiscriminator().HasValue("Deleted");
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Identity.MemberPendingDeletion", b =>
                 {
                     b.HasBaseType("photo.Domain.Features.Identity.AppUser");
@@ -1216,6 +1245,40 @@ namespace photo.Infrastructure.Migrations
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Identity.DataExport", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("photo.Domain.Features.Identity.DataExportFile", "File", b1 =>
+                        {
+                            b1.Property<Guid>("DataExportId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("BlobId")
+                                .IsRequired()
+                                .HasMaxLength(512)
+                                .HasColumnType("character varying(512)")
+                                .HasColumnName("blob_id");
+
+                            b1.Property<DateTime>("CompletedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("completed_at");
+
+                            b1.HasKey("DataExportId");
+
+                            b1.ToTable("data_export");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DataExportId");
+                        });
+
+                    b.Navigation("File");
                 });
 
             modelBuilder.Entity("photo.Domain.Features.Moderation.Report", b =>

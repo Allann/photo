@@ -2,7 +2,8 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
-import type { MemberProfile } from "@/lib/types"
+import { DataExportPanel, DeleteAccountPanel } from "@/components/account-privacy"
+import type { DataExportStatus, MemberProfile } from "@/lib/types"
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })
@@ -14,6 +15,7 @@ export default async function AccountPage() {
 
   const me = await serverApi<MemberProfile>("/members/me")
   if (!me) redirect("/api/auth/signin")
+  const latestExport = await serverApi<DataExportStatus>("/members/me/data-export")
 
   return (
     <div className="min-h-screen bg-zinc-950">
@@ -41,6 +43,9 @@ export default async function AccountPage() {
             )}
           </dd>
         </dl>
+
+        <DataExportPanel latest={latestExport} />
+        <DeleteAccountPanel alias={me.alias} />
       </div>
     </div>
   )

@@ -22,6 +22,15 @@ public sealed class KeycloakAdminService(
         return new MemberId(userId);
     }
 
+    public async Task DeleteUserAsync(MemberId id, CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/users/{id.Id}");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var response = await http.SendAsync(request, ct);
+        if (response.StatusCode != System.Net.HttpStatusCode.NotFound) response.EnsureSuccessStatusCode();
+    }
+
     private async Task<string> GetAdminTokenAsync(CancellationToken ct)
     {
         var response = await http.PostAsync(

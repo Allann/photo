@@ -28,6 +28,8 @@ public static class AuthEndpoints
         Alias alias;
         try { alias = new Alias(request.Alias); }
         catch (ArgumentException) { return Results.BadRequest("Invalid alias."); }
+        if (string.Equals(alias.Value, DeletedMember.ShownAs, StringComparison.OrdinalIgnoreCase))
+            return Results.BadRequest("That alias is reserved.");
 
         var aliasExists = await db.Users.AnyAsync(
             u => u.DisplayName == alias, ct);

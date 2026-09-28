@@ -13,6 +13,7 @@ namespace photo.Infrastructure.Data;
 public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContext(options)
 {
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<DataExport> DataExports => Set<DataExport>();
     public DbSet<TaxonomyNode> TaxonomyNodes => Set<TaxonomyNode>();
     public DbSet<ReparentProposal> ReparentProposals => Set<ReparentProposal>();
     public DbSet<Group> Groups => Set<Group>();

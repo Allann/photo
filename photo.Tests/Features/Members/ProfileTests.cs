@@ -73,7 +73,7 @@ public class ProfileTests(PhotoApiFactory factory)
     }
 
     [Fact]
-    public async Task DeleteMe_Returns202Accepted()
+    public async Task DeleteMe_DeletesTheAccount_Returns204()
     {
         var client = factory.CreateClient();
         var (token, _) = await RegisterAndLoginAsync(client);
@@ -81,6 +81,6 @@ public class ProfileTests(PhotoApiFactory factory)
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var response = await client.DeleteAsync("/members/me");
 
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 }

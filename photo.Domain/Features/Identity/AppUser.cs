@@ -72,6 +72,8 @@ public class ActiveMember : AppUser
 
     public MemberPendingDeletion RequestDeletion() =>
         new(Id, Email, DisplayName, EditingSoftwarePreference, CreatedAt);
+
+    public DeletedMember Delete() => DeletedMember.From(this);
 }
 
 public sealed class MemberPendingDeletion : AppUser
@@ -81,4 +83,23 @@ public sealed class MemberPendingDeletion : AppUser
     internal MemberPendingDeletion(MemberId id, string email, Alias displayName,
         string? editingSoftwarePreference, UtcTimestamp createdAt)
         : base(id, email, displayName, editingSoftwarePreference, createdAt) { }
+
+    public DeletedMember Delete() => DeletedMember.From(this);
+}
+
+/// <summary>
+/// What remains of a Member after Account Deletion: no email, alias or preferences, only an identity that
+/// anonymised Critiques, Appreciation and any kept Posts point at, shown as <see cref="ShownAs"/>.
+/// Terminal: it cannot sign in, change, or be restored.
+/// </summary>
+public sealed class DeletedMember : AppUser
+{
+    public const string ShownAs = "Deleted member";
+
+    private DeletedMember() { }
+
+    private DeletedMember(MemberId id, UtcTimestamp createdAt)
+        : base(id, $"{id.Id:N}@deleted.invalid", new Alias(ShownAs), null, createdAt) { }
+
+    internal static DeletedMember From(AppUser member) => new(member.Id, member.CreatedAt);
 }

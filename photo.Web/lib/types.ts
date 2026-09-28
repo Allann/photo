@@ -278,3 +278,12 @@ export interface ShootInvite {
   /** The caller's answer, if any. */
   amComing: boolean | null
 }
+
+/** Where the Member's latest data export stands. */
+export interface DataExportStatus {
+  id: string
+  status: "pending" | "ready"
+  requestedAt: string
+  readyAt: string | null
+  downloadUrl: string | null
+}

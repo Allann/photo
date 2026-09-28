@@ -26,10 +26,13 @@ builder.AddAzureBlobClient("blobs");
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddKeycloakWebApiAuthentication(builder.Configuration);
+builder.Services.RejectTokensOfDeletedMembers();
 builder.Services.AddSingleton<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 builder.Services.AddAuthorization();
 builder.Services.AddHostedService<GalleryLapseWorker>();
 builder.Services.AddHostedService<GroupLifecycleWorker>();
+builder.Services.AddSingleton<DataExportQueue>();
+builder.Services.AddHostedService<DataExportWorker>();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -69,6 +72,7 @@ app.MapDefaultEndpoints();
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapMemberEndpoints();
+app.MapDataExportEndpoints();
 app.MapMemberTierEndpoints();
 app.MapTaxonomyEndpoints();
 app.MapReparentProposalEndpoints();

@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
-import type { DeletionCost, Post, Series, Work } from "@/lib/types"
+import type { DataExportStatus, DeletionCost, Post, Series, Work } from "@/lib/types"
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -278,5 +278,21 @@ export async function removeCritique(groupId: string, postId: string, critiqueId
 export async function resolveReport(groupId: string, reportId: string, note: string): Promise<ActionResult> {
   const result = await sendJson("POST", `/admin/reports/${reportId}/resolve`, { note })
   if (result.ok) revalidatePath(`/groups/${groupId}/reports`)
+  return result.ok ? { ok: true, value: undefined } : result
+}
+
+/** Asks for a copy of all the personal data held about the Member; it is generated in the background. */
+export async function requestDataExport(): Promise<ActionResult<DataExportStatus>> {
+  const result = await sendJson("POST", "/members/me/data-export")
+  if (result.ok) revalidatePath("/account")
+  return result.ok ? { ok: true, value: (await result.value.json()) as DataExportStatus } : result
+}
+
+/**
+ * Permanently deletes the Member's account. With keepPosts, their Posts stay in their Groups, anonymised;
+ * otherwise every Work, Version, Series and Post goes too.
+ */
+export async function deleteAccount(keepPosts: boolean): Promise<ActionResult> {
+  const result = await sendJson("DELETE", `/members/me${keepPosts ? "?keepPosts=true" : ""}`)
   return result.ok ? { ok: true, value: undefined } : result
 }
