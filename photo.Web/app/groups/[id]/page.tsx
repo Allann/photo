@@ -6,6 +6,7 @@ import { usePosts } from "@/lib/api/posts"
 import { useGroup, useMembership } from "@/lib/api/groups"
 import { GalleryGrid } from "@/components/gallery-grid"
 import { GroupEvents } from "@/components/group-events"
+import { ShootInvites } from "@/components/shoot-invites"
 import { SiteHeader } from "@/components/layout/site-header"
 import { getImageSrc } from "@/lib/image"
 import type { Post } from "@/lib/types"
@@ -79,6 +80,7 @@ export default function GroupPage() {
             canModerate={group.canModerate === true}
           />
         )}
+        {group && <ShootInvites groupId={id} accessToken={accessToken || undefined} isMember={group.isMember} />}
 
         <GalleryGrid
           posts={posts}

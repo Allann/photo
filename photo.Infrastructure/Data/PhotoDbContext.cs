@@ -30,6 +30,8 @@ public class PhotoDbContext(DbContextOptions<PhotoDbContext> options) : DbContex
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<EventRsvp> EventRsvps => Set<EventRsvp>();
+    public DbSet<ShootInvite> ShootInvites => Set<ShootInvite>();
+    public DbSet<ShootInviteAnswer> ShootInviteAnswers => Set<ShootInviteAnswer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

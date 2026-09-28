@@ -212,6 +212,73 @@ namespace photo.Infrastructure.Migrations
                     b.ToTable("event_rsvp", (string)null);
                 });
 
+            modelBuilder.Entity("photo.Domain.Features.Events.ShootInvite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("host_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateOnly>("On")
+                        .HasColumnType("date")
+                        .HasColumnName("shoot_date");
+
+                    b.Property<string>("Where")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("location");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostId");
+
+                    b.HasIndex("GroupId", "On");
+
+                    b.ToTable("shoot_invite", (string)null);
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Events.ShootInviteAnswer", b =>
+                {
+                    b.Property<Guid>("InviteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shoot_invite_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<bool>("Coming")
+                        .HasColumnType("boolean")
+                        .HasColumnName("coming");
+
+                    b.HasKey("InviteId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("shoot_invite_response", (string)null);
+                });
+
             modelBuilder.Entity("photo.Domain.Features.Groups.Group", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1032,6 +1099,36 @@ namespace photo.Infrastructure.Migrations
                     b.HasOne("photo.Domain.Features.Events.Event", null)
                         .WithMany()
                         .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Events.ShootInvite", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Groups.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("photo.Domain.Features.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("HostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("photo.Domain.Features.Events.ShootInviteAnswer", b =>
+                {
+                    b.HasOne("photo.Domain.Features.Events.ShootInvite", null)
+                        .WithMany()
+                        .HasForeignKey("InviteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

@@ -262,3 +262,19 @@ export interface RsvpList {
   headcount: number
   rsvps: { memberId: string; alias: string; answer: "attending" | "not_attending"; respondedAt: string }[]
 }
+
+/** An informal, Member-made invitation to shoot somewhere on a day. Not an Event. */
+export interface ShootInvite {
+  inviteId: string
+  groupId: string
+  where: string
+  /** yyyy-MM-dd */
+  on: string
+  note: string | null
+  hostId: string
+  hostAlias: string
+  /** Aliases of the Members coming. */
+  coming: string[]
+  /** The caller's answer, if any. */
+  amComing: boolean | null
+}

@@ -77,6 +77,7 @@ app.MapGroupAdminEndpoints();
 app.MapGroupLifecycleEndpoints();
 app.MapModerationEndpoints();
 app.MapEventEndpoints();
+app.MapShootInviteEndpoints();
 app.MapWorkEndpoints();
 app.MapPostEndpoints();
 app.MapCritiqueEndpoints();
