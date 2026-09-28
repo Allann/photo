@@ -6,5 +6,6 @@
   <Project Path="photo.Api/photo.Api.csproj" />
   <Project Path="photo.Tests/photo.Tests.csproj" />
   <Project Path="Photo.Library/Photo.Library.csproj" />
+  <Project Path="Photo.Library.Tests/Photo.Library.Tests.csproj" />
   <Project Path="Photo.Desktop/Photo.Desktop.csproj" />
 </Solution>

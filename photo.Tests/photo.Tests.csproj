@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../photo.Api/photo.Api.csproj" />
     <ProjectReference Include="../photo.Infrastructure/photo.Infrastructure.csproj" />
+    <ProjectReference Include="../Photo.Library/Photo.Library.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -26,6 +27,11 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Photography library tests live in the library-only test project. -->
+    <Compile Remove="Features\Photography\**\*.cs" />
   </ItemGroup>
 
 </Project>

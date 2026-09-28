@@ -26,6 +26,12 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" />
   </ItemGroup>
 
+  <!-- The imported legacy tree is retained locally only until its removal is confirmed.
+       It is not part of the cross-platform library surface. -->
+  <ItemGroup>
+    <Compile Remove="Photography\**\*.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Reverse-geocoding data and optional sidecars (AI models, ffmpeg) ship next to every host executable. -->
     <None Include="Data\cities.csv" Link="data\cities.csv" CopyToOutputDirectory="PreserveNewest" />
