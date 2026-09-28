@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using photo.Infrastructure.Data;
 using photo.Infrastructure.Features.ImageIngest;
+using photo.Infrastructure.Features.ImageServing;
 using photo.Tests.Features.ImageIngest;
 using Testcontainers.Keycloak;
 using Testcontainers.PostgreSql;
@@ -26,6 +27,9 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private string _keycloakBaseUrl = string.Empty;
 
     internal InMemoryBlobStorageService Blobs { get; } = new();
+
+    /// <summary>The real renderer, recording each watermark it applies.</summary>
+    internal RecordingImageRenderer Renderer { get; } = new(new ImageRenderer());
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -59,6 +63,9 @@ public class PhotoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
             services.RemoveAll<IBlobStorageService>();
             services.AddSingleton<IBlobStorageService>(Blobs);
+
+            services.RemoveAll<IImageRenderer>();
+            services.AddSingleton<IImageRenderer>(Renderer);
 
             // WebApplicationFactory replaces the JwtBearer backchannel handler with one
             // that routes to the test server. Override it so OIDC discovery reaches the

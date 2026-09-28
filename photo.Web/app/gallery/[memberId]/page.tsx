@@ -52,7 +52,7 @@ export default function MemberGalleryPage() {
                     className="relative block w-full overflow-hidden bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     style={{ aspectRatio: "4/3" }}
                   >
-                    <Image src={getImageSrc(work.imageId)} alt="" fill className="object-cover" sizes="14rem" unoptimized />
+                    <Image src={getImageSrc(work.imageId, { gallery: true })} alt="" fill className="object-cover" sizes="14rem" unoptimized />
                   </button>
                 </li>
               ))}
@@ -80,7 +80,7 @@ export default function MemberGalleryPage() {
                   style={{ aspectRatio: "4/3" }}
                 >
                   <Image
-                    src={getImageSrc(work.imageId)}
+                    src={getImageSrc(work.imageId, { gallery: true })}
                     alt=""
                     fill
                     className="object-cover"
@@ -104,7 +104,7 @@ export default function MemberGalleryPage() {
             onClick={e => e.stopPropagation()}
           >
             <div className="relative w-full" style={{ aspectRatio: "4/3" }}>
-              <Image src={getImageSrc(selected.imageId)} alt="" fill className="object-contain" unoptimized />
+              <Image src={getImageSrc(selected.imageId, { gallery: true })} alt="" fill className="object-contain" unoptimized />
             </div>
             <ExifDisplay exif={selected.exif} />
             {selected.shootingContext && (

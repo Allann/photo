@@ -50,11 +50,8 @@ public static class GalleryEndpoints
             .Take(size)
             .ToListAsync(ct);
 
-        // Guests get Thumbnails (the interim image endpoint has no medium tier for Paid Tier owners yet);
-        // signed-in Members get full resolution.
         var signedIn = context.GetMemberId() is not null;
-
-        var items = works.Select(w => GalleryWorkResponse.From(w, signedIn)).ToList();
+        var items = works.Select(w => GalleryWorkResponse.From(w, signedIn, owner.IsPaidTier)).ToList();
 
         return Results.Ok(new GalleryResponse(owner.Id.Id, owner.DisplayName.Value, total, number, size, items));
     }

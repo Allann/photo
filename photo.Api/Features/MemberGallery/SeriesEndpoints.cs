@@ -52,7 +52,7 @@ public static class SeriesEndpoints
             s.Description?.Value,
             s.Entries
                 .Where(e => works.ContainsKey(e.WorkId))
-                .Select(e => GalleryWorkResponse.From(works[e.WorkId], signedIn))
+                .Select(e => GalleryWorkResponse.From(works[e.WorkId], signedIn, owner.IsPaidTier))
                 .ToList())));
     }
 

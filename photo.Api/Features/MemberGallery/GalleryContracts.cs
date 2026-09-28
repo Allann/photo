@@ -4,8 +4,9 @@ using photo.Domain.Features.Works;
 namespace photo.Api.Features.MemberGallery;
 
 /// <summary>
-/// One Exhibited Work at its current Version. <see cref="ImageId"/> is the image to show this caller:
-/// the Master for signed-in Members, the Thumbnail for guests.
+/// One Exhibited Work at its current Version. <see cref="ImageId"/> is the image to request, with
+/// <c>?context=gallery</c>, for this caller: the Master for signed-in Members (served at full resolution)
+/// and for guests of a Paid Tier owner (served at medium); otherwise the Thumbnail.
 /// </summary>
 public sealed record GalleryWorkResponse(
     Guid WorkId,
@@ -18,7 +19,7 @@ public sealed record GalleryWorkResponse(
     string? ShootingContext,
     DateTime ExhibitedAt)
 {
-    public static GalleryWorkResponse From(Work work, bool signedIn)
+    public static GalleryWorkResponse From(Work work, bool signedIn, bool ownerIsPaidTier)
     {
         var v = work.CurrentVersion;
         return new GalleryWorkResponse(
@@ -27,7 +28,7 @@ public sealed record GalleryWorkResponse(
             v.Id.Id,
             v.Number,
             v.ThumbnailId.Value,
-            signedIn ? v.MasterId.Value : v.ThumbnailId.Value,
+            signedIn || ownerIsPaidTier ? v.MasterId.Value : v.ThumbnailId.Value,
             ExifResponse.From(v.Exif),
             work.ShootingContext?.Value,
             work.Exhibit.Since.Value);

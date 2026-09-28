@@ -31,6 +31,15 @@ internal static class TestImages
         return ms.ToArray();
     }
 
+    /// <summary>A plain JPEG larger than the medium tier, so serving has to scale it down.</summary>
+    public static byte[] LargeJpeg(int width = 2400, int height = 1800)
+    {
+        using var image = new Image<Rgba32>(width, height, new Rgba32(40, 90, 140));
+        using var ms = new MemoryStream();
+        image.Save(ms, new JpegEncoder());
+        return ms.ToArray();
+    }
+
     public static byte[] Png()
     {
         using var image = new Image<Rgba32>(10, 10);

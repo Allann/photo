@@ -5,6 +5,7 @@ using photo.Domain.Features.ImageIngest;
 using photo.Infrastructure.Data;
 using photo.Infrastructure.Features.Identity;
 using photo.Infrastructure.Features.ImageIngest;
+using photo.Infrastructure.Features.ImageServing;
 
 namespace photo.Infrastructure;
 
@@ -29,6 +30,7 @@ public static class DependencyInjection
 
         services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
         services.AddScoped<IImageIngestService, ImageIngestService>();
+        services.AddSingleton<IImageRenderer, ImageRenderer>();
 
         return services;
     }
