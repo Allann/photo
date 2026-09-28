@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using photo.Api.Features.Auth;
+using photo.Api.Features.Groups;
 using photo.Api.Features.Taxonomy;
 using photo.Tests.Fixtures;
 using Xunit;
@@ -13,20 +14,15 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
 {
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private async Task<(string Token, Guid MemberId)> CreateGroupAdminTokenAsync(HttpClient client)
+    /// <summary>A Paid Tier Member appointed Group Admin of a Group linked to the node.</summary>
+    private async Task<(string Token, Guid MemberId)> CreateGroupAdminTokenAsync(Guid nodeId)
     {
-        var email = $"groupadmin-{Guid.NewGuid():N}@example.com";
-        var alias = $"GA{Guid.NewGuid():N}"[..18];
-
-        var reg = await client.PostAsJsonAsync("/auth/register",
-            new RegisterRequest(email, alias, "P@ssword1!"));
-        var profile = await reg.Content.ReadFromJsonAsync<MemberProfileResponse>();
-        await factory.AssignGroupAdminRoleAsync(profile!.Id);
-
-        var loginResp = await client.PostAsJsonAsync("/auth/login", new LoginRequest(email, "P@ssword1!"));
-        var token = await loginResp.Content.ReadFromJsonAsync<TokenResponse>(
-            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        return (token!.AccessToken, profile.Id);
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var created = await siteAdmin.PostAsJsonAsync("/admin/groups",
+            new CreateGroupRequest($"Group {Guid.NewGuid():N}"[..20], [nodeId], null));
+        var group = (await created.Content.ReadFromJsonAsync<GroupResponse>())!;
+        var admin = await factory.AppointedGroupAdminAsync(group.Id);
+        return (admin.Token, admin.Id);
     }
 
     private async Task<string> CreateSiteAdminTokenAsync(HttpClient client)
@@ -68,7 +64,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var client = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(client);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var response = await client.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -95,7 +91,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -123,7 +119,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -157,7 +153,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -184,7 +180,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -215,7 +211,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -249,7 +245,7 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
         var newParent = await CreateNodeAsync(adminClient, "NewParent");
 
         var groupAdminClient = factory.CreateClient();
-        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(groupAdminClient);
+        var (groupAdminToken, _) = await CreateGroupAdminTokenAsync(node.Id);
         groupAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groupAdminToken);
 
         var submitResp = await groupAdminClient.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
@@ -265,5 +261,83 @@ public class ReparentProposalEndpointTests(PhotoApiFactory factory)
             new ReviewReparentProposalRequest(null));
 
         Assert.Equal(HttpStatusCode.Conflict, secondReject.StatusCode);
+    }
+
+    // ── Who may propose, and what ────────────────────────────────────────────────
+
+    private async Task<HttpClient> SiteAdminClientAsync()
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await CreateSiteAdminTokenAsync(client));
+        return client;
+    }
+
+    private HttpClient ClientFor(string token)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    [Fact]
+    public async Task SubmitProposal_GroupAdminOfAGroupNotOnTheNode_Returns403()
+    {
+        var adminClient = await SiteAdminClientAsync();
+        var node = await CreateNodeAsync(adminClient, "Node");
+        var elsewhere = await CreateNodeAsync(adminClient, "Elsewhere");
+        var newParent = await CreateNodeAsync(adminClient, "NewParent");
+        var (token, _) = await CreateGroupAdminTokenAsync(elsewhere.Id);
+
+        var response = await ClientFor(token).PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
+            new SubmitReparentProposalRequest(newParent.Id, "Better fit here"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SubmitProposal_FormerGroupAdminWhosePaidTierEnded_Returns403()
+    {
+        var adminClient = await SiteAdminClientAsync();
+        var node = await CreateNodeAsync(adminClient, "Node");
+        var newParent = await CreateNodeAsync(adminClient, "NewParent");
+        var (token, memberId) = await CreateGroupAdminTokenAsync(node.Id);
+        await adminClient.DeleteAsync($"/admin/members/{memberId}/paid-tier");
+
+        var response = await ClientFor(token).PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
+            new SubmitReparentProposalRequest(newParent.Id, "Better fit here"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SubmitProposal_PlainMember_Returns403()
+    {
+        var adminClient = await SiteAdminClientAsync();
+        var node = await CreateNodeAsync(adminClient, "Node");
+        var newParent = await CreateNodeAsync(adminClient, "NewParent");
+        var member = await factory.MemberAsync();
+
+        var response = await ClientFor(member.Token).PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
+            new SubmitReparentProposalRequest(newParent.Id, "Better fit here"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SubmitProposal_UnderItsOwnDescendant_Returns400()
+    {
+        var adminClient = await SiteAdminClientAsync();
+        var node = await CreateNodeAsync(adminClient, "Node");
+        var child = await CreateNodeAsync(adminClient, "Child", node.Id);
+        var (token, _) = await CreateGroupAdminTokenAsync(node.Id);
+        var client = ClientFor(token);
+
+        var underChild = await client.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
+            new SubmitReparentProposalRequest(child.Id, "Loop"));
+        var underItself = await client.PostAsJsonAsync($"/taxonomy/nodes/{node.Id}/reparent-proposals",
+            new SubmitReparentProposalRequest(node.Id, "Loop"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, underChild.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, underItself.StatusCode);
     }
 }

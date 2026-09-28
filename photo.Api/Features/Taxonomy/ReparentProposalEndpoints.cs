@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Api.Features.Shared;
+using photo.Domain.Features.Identity;
 using photo.Domain.Features.Shared;
 using photo.Domain.Features.Taxonomy;
 using photo.Infrastructure.Data;
@@ -10,8 +11,7 @@ public static class ReparentProposalEndpoints
 {
     public static IEndpointRouteBuilder MapReparentProposalEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/taxonomy/nodes/{id:guid}/reparent-proposals", SubmitProposal)
-            .RequireAuthorization(p => p.RequireRole("GroupAdmin"));
+        app.MapPost("/taxonomy/nodes/{id:guid}/reparent-proposals", SubmitProposal).RequireAuthorization();
 
         app.MapGet("/admin/taxonomy/reparent-proposals", ListPending)
             .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
@@ -75,6 +75,9 @@ public static class ReparentProposalEndpoints
 
         var newParent = allNodes.FirstOrDefault(n => n.Id == pending.ProposedParentId);
         if (newParent is null) return Results.NotFound("Proposed parent not found.");
+        // The tree may have changed since the proposal was made.
+        if (IsSelfOrDescendant(newParent, node))
+            return Results.Conflict("The proposed parent is now the node itself or one of its descendants.");
 
         var descendants = allNodes.Where(n => n.Path.Value.StartsWith(node.Path.Value + "/")).ToList();
         var newPath = new TaxonomyPath($"{newParent.Path.Value}/{node.Slug.Value}");
@@ -115,9 +118,15 @@ public static class ReparentProposalEndpoints
         var node = await db.TaxonomyNodes.FirstOrDefaultAsync(n => n.Id == nodeId, ct);
         if (node is null) return Results.NotFound("Node not found.");
 
+        if (!await IsGroupAdminForNodeAsync(db, memberId, nodeId, ct))
+            return Results.Forbid();
+
         var proposedParentId = new TaxonomyNodeId(request.ProposedParentId);
-        var proposedParentExists = await db.TaxonomyNodes.AnyAsync(n => n.Id == proposedParentId, ct);
-        if (!proposedParentExists) return Results.NotFound("Proposed parent node not found.");
+        var proposedParent = await db.TaxonomyNodes.FirstOrDefaultAsync(n => n.Id == proposedParentId, ct);
+        if (proposedParent is null) return Results.NotFound("Proposed parent node not found.");
+        if (proposedParentId == node.ParentId) return Results.BadRequest("That is already the node's parent.");
+        if (IsSelfOrDescendant(proposedParent, node))
+            return Results.BadRequest("A node cannot be moved under itself or one of its descendants.");
 
         var proposal = PendingReparentProposal.Create(
             node.Id, node.ParentId, proposedParentId, request.Reason, memberId, new UtcTimestamp(DateTime.UtcNow));
@@ -126,6 +135,21 @@ public static class ReparentProposalEndpoints
         await db.SaveChangesAsync(ct);
 
         return Results.Created($"/admin/taxonomy/reparent-proposals/{proposal.Id.Id}", ToResponse(proposal));
+    }
+
+    private static bool IsSelfOrDescendant(TaxonomyNode candidate, TaxonomyNode node) =>
+        candidate.Id == node.Id || candidate.Path.Value.StartsWith(node.Path.Value + "/", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Only an appointed Group Admin (holding the Paid Tier) of a Group linked to the node may propose moving it.
+    /// </summary>
+    private static async Task<bool> IsGroupAdminForNodeAsync(PhotoDbContext db, MemberId memberId, TaxonomyNodeId nodeId, CancellationToken ct)
+    {
+        var member = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
+        if (member is not { IsPaidTier: true }) return false;
+
+        return await db.GroupAdmins.AnyAsync(a => a.MemberId == memberId
+            && db.GroupTaxonomies.Any(gt => gt.GroupId == a.GroupId && gt.TaxonomyNodeId == nodeId), ct);
     }
 
     private static ReparentProposalResponse ToResponse(ReparentProposal proposal) => proposal switch
