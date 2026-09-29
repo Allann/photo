@@ -41,4 +41,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Photo.Library\Photo.Library.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Photo.Desktop.Tests" />
+  </ItemGroup>
 </Project>

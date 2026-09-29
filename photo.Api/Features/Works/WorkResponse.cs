@@ -29,7 +29,10 @@ public sealed record VersionResponse(
         new(v.Id.Id, v.Number, v.MasterId.Value, v.ThumbnailId.Value, ExifResponse.From(v.Exif), v.Note?.Value, v.CreatedAt.Value);
 }
 
-/// <summary>A Work as its owner sees it in the Studio.</summary>
+/// <summary>
+/// A Work as its owner sees it in the Studio. <see cref="SharedVersionId"/> is set when Desktop added a Version
+/// with a share key: the Version that key created (it may no longer be the current one).
+/// </summary>
 public sealed record WorkResponse(
     Guid Id,
     Guid OwnerId,
@@ -40,9 +43,10 @@ public sealed record WorkResponse(
     VersionResponse CurrentVersion,
     IReadOnlyList<VersionResponse> Versions,
     int NextVersionNumber,
-    DateTime CreatedAt)
+    DateTime CreatedAt,
+    Guid? SharedVersionId = null)
 {
-    public static WorkResponse From(Work work, int postCount = 0) =>
+    public static WorkResponse From(Work work, int postCount = 0, Guid? shareKey = null) =>
         new(work.Id.Id,
             work.OwnerId.Id,
             work.ShootingContext?.Value,
@@ -52,8 +56,17 @@ public sealed record WorkResponse(
             VersionResponse.From(work.CurrentVersion),
             work.Versions.Select(VersionResponse.From).ToList(),
             work.NextVersionNumber,
-            work.CreatedAt.Value);
+            work.CreatedAt.Value,
+            shareKey is { } key ? work.VersionSharedWith(key)?.Id.Id : null);
 }
+
+/// <summary>A Group a Version is Posted in, among those the Member still belongs to.</summary>
+public sealed record PostedGroupResponse(Guid GroupId, string GroupName);
+
+public sealed record VersionStatusResponse(Guid VersionId, int Posts, int Critiques, IReadOnlyList<PostedGroupResponse> Groups);
+
+/// <summary>A Work's hosted status as Talovyn Desktop reads it back (ADR-0009).</summary>
+public sealed record WorkStatusResponse(Guid WorkId, bool Exhibited, IReadOnlyList<VersionStatusResponse> Versions);
 
 public sealed record UpdateWorkRequest(string? ShootingContext);
 

@@ -50,6 +50,11 @@ internal sealed class WorkConfiguration : IEntityTypeConfiguration<Work>
         });
         builder.Navigation(w => w.SuspendedExhibit).IsRequired(false);
 
+        builder.Property(w => w.ShareKey).HasColumnName("share_key");
+        builder.HasIndex(w => new { w.OwnerId, w.ShareKey })
+            .IsUnique()
+            .HasFilter("share_key IS NOT NULL");
+
         builder.Property(w => w.KeepAfterLapse).HasColumnName("keep_after_lapse").IsRequired();
 
         builder.Property<int>("_lastVersionNumber").HasColumnName("last_version_number").IsRequired();
@@ -122,6 +127,11 @@ internal sealed class WorkVersionConfiguration : IEntityTypeConfiguration<WorkVe
             exif.Property(e => e.Model).HasColumnName("exif_model").HasMaxLength(128);
             exif.Property(e => e.DateShot).HasColumnName("exif_date_shot");
         });
+
+        builder.Property(v => v.ShareKey).HasColumnName("share_key");
+        builder.HasIndex(v => new { v.WorkId, v.ShareKey })
+            .IsUnique()
+            .HasFilter("share_key IS NOT NULL");
 
         builder.HasIndex(v => new { v.WorkId, v.Number }).IsUnique();
         builder.HasIndex(v => v.MasterId).IsUnique();

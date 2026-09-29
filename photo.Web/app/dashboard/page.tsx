@@ -1,6 +1,7 @@
 "use client"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import { signInPath } from "@/lib/sign-in"
 import { useEffect } from "react"
 import Link from "next/link"
 import { useDashboardFeed } from "@/lib/api/posts"
@@ -13,10 +14,10 @@ export default function DashboardPage() {
   const router = useRouter()
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.replace("/api/auth/signin")
+    if (status === "unauthenticated" || session?.error) {
+      router.replace(signInPath("/dashboard"))
     }
-  }, [status, router])
+  }, [status, session?.error, router])
 
   const { data: posts = [], isLoading } = useDashboardFeed(session?.accessToken ?? "")
 

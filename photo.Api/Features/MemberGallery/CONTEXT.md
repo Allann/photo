@@ -12,6 +12,10 @@ _Avoid_: Portfolio, profile page, photo stream, personal gallery
 The state of a Work its owner has chosen to show in their Member Gallery. Exhibiting is the owner's approval for anyone, including guests, to view the Work there. A Work that is not Exhibited is still owned, versioned, and Postable, but appears only to its owner. Free Tier Members may Exhibit up to 10 Works; Versions do not count separately.
 _Avoid_: Published, public, featured, showcased, listed
 
+**Community Gallery**:
+A recent, rotating selection of Exhibited Works across Member Galleries, used on Talovyn's public-facing surfaces. It is not a separate opt-in: an owner Exhibiting a Work has already approved public viewing. It always serves thumbnails to guests and credits the Member.
+_Avoid_: Featured feed, marketing gallery
+
 **Work**:
 A single photograph a Member has shared to the platform, owned by that Member and independent of any Group. Holds an ordered history of Versions. The owner may delete a Version or the whole Work at any time; its Posts, with their Critiques and Appreciation, go with it. The Member's local files are never affected.
 _Avoid_: Image, upload, photo, asset, shared image

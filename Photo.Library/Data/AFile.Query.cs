@@ -951,7 +951,7 @@ public sealed partial class AFile
         }
     }
 
-    static string BuildSmartRuleCondition(SmartRule rule, List<object?> args)
+    internal static string BuildSmartRuleCondition(SmartRule rule, List<object?> args)
     {
         var field = rule.Field;
         var op = rule.Operator;

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using photo.Api.Features.Shared;
+using photo.Domain.Features.Identity;
 using photo.Domain.Features.ImageIngest;
 using photo.Domain.Features.Shared;
 using photo.Domain.Features.Works;
@@ -19,6 +20,7 @@ public static class WorkEndpoints
 
         group.MapPost("/", Share).DisableAntiforgery();
         group.MapGet("/mine", ListMine);
+        group.MapGet("/mine/community-status", CommunityStatus);
         group.MapGet("/{id:guid}", Get);
         group.MapMethods("/{id:guid}", ["PATCH"], Update);
         group.MapPost("/{id:guid}/versions", AddVersion).DisableAntiforgery();
@@ -30,6 +32,9 @@ public static class WorkEndpoints
         return app;
     }
 
+    /// <summary>The header Talovyn Desktop sends so a retried Share returns the Work it already created.</summary>
+    public const string IdempotencyKeyHeader = "Idempotency-Key";
+
     private static async Task<IResult> Share(
         IFormFile? photo,
         [Microsoft.AspNetCore.Mvc.FromForm] string? shootingContext,
@@ -40,6 +45,16 @@ public static class WorkEndpoints
     {
         var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
+
+        Guid? shareKey = null;
+        if (context.Request.Headers.TryGetValue(IdempotencyKeyHeader, out var rawKey))
+        {
+            if (!Guid.TryParse(rawKey, out var parsed) || parsed == Guid.Empty)
+                return Results.BadRequest($"{IdempotencyKeyHeader} must be a GUID.");
+            shareKey = parsed;
+            if (await AlreadySharedAsync(db, memberId, parsed, ct) is { } existing) return existing;
+        }
+
         if (photo is null) return Results.BadRequest("A photo is required.");
 
         ShootingContext? sc;
@@ -57,11 +72,31 @@ public static class WorkEndpoints
             return Results.BadRequest(ex.Message);
         }
 
-        var work = Work.Share(memberId, result, sc, new UtcTimestamp(DateTime.UtcNow));
+        var work = Work.Share(memberId, result, sc, new UtcTimestamp(DateTime.UtcNow), shareKey);
         db.Works.Add(work);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (shareKey is { } key
+            && ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            // A concurrent retry with the same key won the race; answer with its Work.
+            db.ChangeTracker.Clear();
+            if (await AlreadySharedAsync(db, memberId, key, ct) is { } existing) return existing;
+            throw;
+        }
 
         return Results.Created($"/works/{work.Id.Id}", WorkResponse.From(work));
+    }
+
+    /// <summary>200 with the Work this Share key already created, or null.</summary>
+    private static async Task<IResult?> AlreadySharedAsync(PhotoDbContext db, MemberId owner, Guid shareKey, CancellationToken ct)
+    {
+        var work = await db.Works.FirstOrDefaultAsync(w => w.OwnerId == owner && w.ShareKey == shareKey, ct);
+        if (work is null) return null;
+        var postCounts = await PostCountsAsync(db, [work.Id], ct);
+        return Results.Ok(WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id)));
     }
 
     /// <summary>The owner uploads the next Version of a Work they chose; it becomes the current Version.</summary>
@@ -76,6 +111,21 @@ public static class WorkEndpoints
     {
         var (work, error) = await LoadOwnedAsync(id, context, db, ct);
         if (error is not null) return error;
+
+        Guid? shareKey = null;
+        if (context.Request.Headers.TryGetValue(IdempotencyKeyHeader, out var rawKey))
+        {
+            if (!Guid.TryParse(rawKey, out var parsed) || parsed == Guid.Empty)
+                return Results.BadRequest($"{IdempotencyKeyHeader} must be a GUID.");
+            shareKey = parsed;
+            // A retry of a Version Desktop already added: answer with the Work as it is.
+            if (work!.VersionSharedWith(parsed) is not null)
+            {
+                var counts = await PostCountsAsync(db, [work.Id], ct);
+                return Results.Ok(WorkResponse.From(work, counts.GetValueOrDefault(work.Id), parsed));
+            }
+        }
+
         if (photo is null) return Results.BadRequest("A photo is required.");
 
         VersionNote? note;
@@ -93,11 +143,25 @@ public static class WorkEndpoints
             return Results.BadRequest(ex.Message);
         }
 
-        var version = work.AddVersion(result, note, new UtcTimestamp(DateTime.UtcNow));
-        await db.SaveChangesAsync(ct);
+        var version = work!.AddVersion(result, note, new UtcTimestamp(DateTime.UtcNow), shareKey);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (shareKey is { } key
+            && ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            // A concurrent retry with the same key won the race; answer with the Work it updated.
+            db.ChangeTracker.Clear();
+            var (current, _) = await LoadOwnedAsync(id, context, db, ct);
+            if (current?.VersionSharedWith(key) is null) throw;
+            var counts = await PostCountsAsync(db, [current.Id], ct);
+            return Results.Ok(WorkResponse.From(current, counts.GetValueOrDefault(current.Id), key));
+        }
 
         var postCounts = await PostCountsAsync(db, [work.Id], ct);
-        return Results.Created($"/works/{work.Id.Id}/versions/{version.Number}", WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id)));
+        return Results.Created($"/works/{work.Id.Id}/versions/{version.Number}",
+            WorkResponse.From(work, postCounts.GetValueOrDefault(work.Id), shareKey));
     }
 
     /// <summary>What deleting the whole Work would take with it, for the owner to confirm.</summary>
@@ -215,6 +279,45 @@ public static class WorkEndpoints
 
         var postCounts = await PostCountsAsync(db, works.Select(w => w.Id).ToList(), ct);
         return Results.Ok(works.Select(w => WorkResponse.From(w, postCounts.GetValueOrDefault(w.Id))).ToList());
+    }
+
+    /// <summary>
+    /// What Desktop reads back about the Member's Works (ADR-0009): Exhibited, and per Version its Posts, its
+    /// Critiques, and the Groups it is Posted in that the Member still belongs to. Read-only; no images.
+    /// </summary>
+    private static async Task<IResult> CommunityStatus(HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var works = await db.Works.Where(w => w.OwnerId == memberId).OrderBy(w => w.CreatedAt).ToListAsync(ct);
+        var workIds = works.Select(w => w.Id).ToList();
+        var joined = db.GroupMemberships.Where(m => m.MemberId == memberId).Select(m => m.GroupId);
+        var posts = await (from p in db.Posts
+                           join g in db.Groups on p.GroupId equals g.Id
+                           where workIds.Contains(p.WorkId)
+                           select new
+                           {
+                               p.VersionId,
+                               GroupId = g.Id.Id,
+                               GroupName = g.Name.Value,
+                               StillMember = joined.Contains(g.Id),
+                               Critiques = db.Critiques.Count(c => c.PostId == p.Id),
+                           }).ToListAsync(ct);
+        var byVersion = posts.ToLookup(p => p.VersionId);
+
+        return Results.Ok(works.Select(w => new WorkStatusResponse(
+            w.Id.Id,
+            w.Exhibit is not null,
+            w.Versions.Select(v => new VersionStatusResponse(
+                v.Id.Id,
+                byVersion[v.Id].Count(),
+                byVersion[v.Id].Sum(p => p.Critiques),
+                byVersion[v.Id].Where(p => p.StillMember)
+                    .Select(p => new PostedGroupResponse(p.GroupId, p.GroupName))
+                    .DistinctBy(g => g.GroupId)
+                    .OrderBy(g => g.GroupName)
+                    .ToList())).ToList())).ToList());
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext context, PhotoDbContext db, CancellationToken ct)

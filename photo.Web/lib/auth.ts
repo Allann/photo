@@ -1,5 +1,9 @@
 import NextAuth from "next-auth"
 import Keycloak from "next-auth/providers/keycloak"
+import { refreshAccessToken } from "@/lib/keycloak-refresh"
+
+/** Refresh this long before Keycloak's access token (5 minutes by default) actually expires. */
+const EXPIRY_MARGIN_SECONDS = 30
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -9,26 +13,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       issuer: process.env.AUTH_KEYCLOAK_ISSUER!,
     }),
   ],
+  // Guests go straight to Keycloak and come back to the page they asked for (app/signin/route.ts).
+  pages: { signIn: "/signin" },
   callbacks: {
-    // Routes matched by proxy.ts require a session; guests are redirected to sign in.
+    // Routes matched by proxy.ts require a live session; guests are redirected to sign in.
     authorized({ auth }) {
-      return !!auth
+      return !!auth && !auth.error
     },
     async jwt({ token, account }) {
       if (account) {
-        token.accessToken = account.access_token
-        token.refreshToken = account.refresh_token
-        token.expiresAt = account.expires_at
+        return {
+          ...token,
+          accessToken: account.access_token,
+          refreshToken: account.refresh_token,
+          expiresAt: account.expires_at,
+          // Keycloak's subject is the Member id. token.sub is not: without a database adapter Auth.js makes up its own.
+          memberId: account.providerAccountId,
+          error: undefined,
+        }
       }
-      return token
+      if (!token.expiresAt || Date.now() < (token.expiresAt - EXPIRY_MARGIN_SECONDS) * 1000) return token
+      return refreshAccessToken(token)
     },
     async session({ session, token }) {
-      if (token.accessToken) {
-        session.accessToken = token.accessToken
-      }
-      // Keycloak's subject is the Member id; pages link to /gallery/{id} with it.
-      if (token.sub) {
-        session.user.id = token.sub
+      session.accessToken = token.error ? undefined : token.accessToken
+      session.error = token.error
+      // Pages link to /gallery/{id} and recognise the Member's own Posts and Critiques with it.
+      if (token.memberId) {
+        session.user.id = token.memberId
       }
       return session
     },

@@ -19,11 +19,39 @@ public static class GalleryEndpoints
     public static IEndpointRouteBuilder MapGalleryEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/members/{id:guid}/gallery", Get);
+        app.MapGet("/gallery/recent", Recent);
         app.MapPut("/works/{id:guid}/exhibited", Exhibit).RequireAuthorization();
         app.MapDelete("/works/{id:guid}/exhibited", Unexhibit).RequireAuthorization();
         app.MapPut("/members/me/gallery/order", Reorder).RequireAuthorization();
 
         return app;
+    }
+
+    /// <summary>
+    /// Recent public Works from across Member Galleries. A Work appears here only when its owner has
+    /// Exhibited it, which is their existing consent for public viewing. The response intentionally
+    /// contains thumbnails only, so it is safe for guests and marketing surfaces.
+    /// </summary>
+    private static async Task<IResult> Recent(int? limit, PhotoDbContext db, CancellationToken ct)
+    {
+        var take = Math.Clamp(limit ?? 6, 1, 24);
+        var works = await (
+            from work in db.Works
+            join owner in db.Users on work.OwnerId equals owner.Id
+            join version in db.WorkVersions on work.Id equals version.WorkId
+            where work.Exhibit != null
+                && !db.WorkVersions.Any(later => later.WorkId == work.Id && later.Number > version.Number)
+            orderby work.Exhibit!.Since descending
+            select new CommunityGalleryWorkResponse(
+                owner.Id.Id,
+                owner.DisplayName.Value,
+                work.Id.Id,
+                version.ThumbnailId.Value,
+                work.Exhibit!.Since.Value))
+            .Take(take)
+            .ToListAsync(ct);
+
+        return Results.Ok(new CommunityGalleryResponse(works));
     }
 
     private static async Task<IResult> Get(

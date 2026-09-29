@@ -8,6 +8,8 @@ public sealed class TagGroup
     public string Name { get; set; } = "";
     public bool IsDefault { get; set; }
     public long Count { get; set; }
+    /// <summary>The Community tag group: maintained by Community status read-back, never edited by hand.</summary>
+    public bool IsProtected { get; set; }
 }
 
 /// <summary>Tag groups with a protected Default group and persistent ordering.</summary>
@@ -17,8 +19,12 @@ public static class TagGroups
     {
         var counts = ATag.GetGroupCounts();
         using var conn = Database.Open();
-        return conn.Query("SELECT id, name, is_default FROM atag_groups ORDER BY is_default DESC, sort_order, name COLLATE NOCASE, id",
-            r => new TagGroup { Id = r.Id<TagGroupId>(0), Name = r.S(1), IsDefault = r.B(2), Count = counts.GetValueOrDefault(r.Id<TagGroupId>(0)) });
+        return conn.Query("SELECT id, name, is_default, kind FROM atag_groups ORDER BY is_default DESC, sort_order, name COLLATE NOCASE, id",
+            r => new TagGroup
+            {
+                Id = r.Id<TagGroupId>(0), Name = r.S(1), IsDefault = r.B(2), Count = counts.GetValueOrDefault(r.Id<TagGroupId>(0)),
+                IsProtected = r.SN(3) is not null,
+            });
     }
 
     public static string GetName(TagGroupId id)
@@ -39,6 +45,7 @@ public static class TagGroups
         if (name.Length == 0 || name.EnumerateRunes().Count() > 255) throw new PhotoLibraryException("Group name must contain 1–255 characters");
         if (id is { } existing)
         {
+            CommunityTags.EnsureEditableGroup(conn, existing);
             if (conn.Exec("UPDATE atag_groups SET name = ?1 WHERE id = ?2", name, existing) == 0)
                 throw new PhotoLibraryException("Group no longer exists");
             return existing;
@@ -69,6 +76,7 @@ public static class TagGroups
         using var tx = conn.Tx();
         bool isDefault = conn.QueryRow("SELECT is_default FROM atag_groups WHERE id = ?", r => r.B(0), id);
         if (isDefault) throw new PhotoLibraryException("Cannot delete Default");
+        CommunityTags.EnsureEditableGroup(conn, id);
         conn.Exec("UPDATE atags SET group_id = (SELECT id FROM atag_groups WHERE is_default = 1) WHERE group_id = ?", id);
         conn.Exec("DELETE FROM atag_groups WHERE id = ?", id);
         tx.Commit();
@@ -80,8 +88,10 @@ public static class TagGroups
         using var tx = conn.Tx();
         if (!conn.QueryRow("SELECT EXISTS(SELECT 1 FROM atag_groups WHERE id = ?)", r => r.B(0), groupId))
             throw new PhotoLibraryException("Group no longer exists");
+        CommunityTags.EnsureEditableGroup(conn, groupId);
         foreach (var id in tagIds)
         {
+            CommunityTags.EnsureEditableTag(conn, id);
             if (conn.Exec("UPDATE atags SET group_id = ?1 WHERE id = ?2", groupId, id) == 0)
                 throw new PhotoLibraryException("Tag no longer exists");
         }

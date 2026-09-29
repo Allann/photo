@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Photo.Desktop.Community;
 using Photo.Desktop.Controls;
 using Photo.Desktop.Infrastructure;
 using Photo.Desktop.Services;
@@ -29,6 +30,7 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
     public CollectionTrayViewModel()
     {
         On("collections-changed", _ => _ = Load());
+        On(ShareQueue.ChangedEvent, _ => _ = Load());
         On("library-switched", _ => _ = Load());
         On("content-items-drag-state", payload => IsDragTarget = payload is true);
         Nav.ContentChanged += _ => OnPropertyChanged(nameof(IsActive));
@@ -64,24 +66,10 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
     void Rebuild()
     {
         var query = Search.Trim().ToLowerInvariant();
-        if (_all.Count <= 10 && Search.Length > 0) Search = "";
+        ClearSearchWhenHidden();
         Items.Clear();
-        foreach (var collection in _all)
-        {
-            if (query.Length > 0 && !collection.Name.ToLowerInvariant().Contains(query)) continue;
-            var c = collection;
-            Items.Add(new SidebarNode
-            {
-                Key = c.Id.ToString(),
-                Label = c.Name,
-                Icon = "bookmark",
-                Count = _counts.GetValueOrDefault(c.Id),
-                IsSelected = State.Collection.SelectedId == c.Id,
-                Tag = c,
-                OnClick = _ => Select(c),
-                Menu = () => Menu(c),
-            });
-        }
+        foreach (var collection in _all.Where(c => Matches(c, query)))
+            Items.Add(NodeFor(collection));
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(ShowSearch));
         OnPropertyChanged(nameof(IsEmpty));
@@ -90,6 +78,31 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
         OnPropertyChanged(nameof(Header));
         OnPropertyChanged(nameof(IsActive));
     }
+
+    /// <summary>The search box only shows with more than ten collections; a hidden box keeps no filter.</summary>
+    void ClearSearchWhenHidden()
+    {
+        if (!ShowSearch && Search.Length > 0) Search = "";
+    }
+
+    static bool Matches(ACollection c, string query) => query.Length == 0 || c.Name.ToLowerInvariant().Contains(query);
+
+    SidebarNode NodeFor(ACollection c) => new()
+    {
+        Key = c.Id.ToString(),
+        Label = LabelOf(c),
+        Icon = IconOf(c),
+        Count = _counts.GetValueOrDefault(c.Id),
+        IsSelected = State.Collection.SelectedId == c.Id,
+        Tag = c,
+        OnClick = _ => Select(c),
+        Menu = () => Menu(c),
+    };
+
+    /// <summary>The Community Collection shows the localised "Community" and a cloud; others their own name and a bookmark.</summary>
+    static string LabelOf(ACollection c) => c.IsProtected ? L.Get("community.title") : c.Name;
+
+    static string IconOf(ACollection c) => c.IsProtected ? "cloud" : "bookmark";
 
     void Select(ACollection collection)
     {
@@ -124,6 +137,15 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
 
     List<MenuSpec> Menu(ACollection collection)
     {
+        if (collection.IsProtected)
+        {
+            // Protected: no rename, delete, clear or reorder. Only what Community sharing allows.
+            var failed = ShareQueue.Statuses.Values.Count(s => s.Status == ShareStatus.Failed);
+            return
+            [
+                new(L.Get("community.retry_failed"), () => _ = RetryFailed()) { Icon = "refresh", Disabled = failed == 0 },
+            ];
+        }
         int index = _all.IndexOf(collection);
         return
         [
@@ -194,6 +216,12 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
         await Load(replacement);
         AppEvents.Publish("refresh-content");
         AppEvents.Publish("collection-deleted", collection.Id);
+    }
+
+    static async Task RetryFailed()
+    {
+        var count = await ShareQueue.RetryFailedAsync();
+        if (count > 0) Toast.Info(L.T("community.retry_toast", ("count", count)));
     }
 
     /// <summary>Files were dropped on a collection row.</summary>

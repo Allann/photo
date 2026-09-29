@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { requireSession } from "@/lib/require-session"
+import { signInPath } from "@/lib/sign-in"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { DataExportPanel, DeleteAccountPanel } from "@/components/account-privacy"
@@ -10,11 +11,10 @@ function formatDate(iso: string) {
 }
 
 export default async function AccountPage() {
-  const session = await auth()
-  if (!session) redirect("/api/auth/signin")
+  await requireSession("/account")
 
   const me = await serverApi<MemberProfile>("/members/me")
-  if (!me) redirect("/api/auth/signin")
+  if (!me) redirect(signInPath("/account"))
   const latestExport = await serverApi<DataExportStatus>("/members/me/data-export")
 
   return (

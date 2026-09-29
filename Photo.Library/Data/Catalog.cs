@@ -31,6 +31,7 @@ public sealed class ATag
         using var conn = Database.Open();
         using var tx = conn.Tx();
         var gid = groupId ?? new TagGroupId(conn.QueryLong("SELECT id FROM atag_groups WHERE is_default = 1"));
+        CommunityTags.EnsureEditableGroup(conn, gid);
         if (conn.QueryRow("SELECT EXISTS(SELECT 1 FROM atags WHERE name = ? COLLATE NOCASE)", r => r.B(0), trimmed))
             throw new PhotoLibraryException("A tag with this name already exists");
         conn.Exec("INSERT INTO atags(name, group_id) VALUES (?1, ?2)", trimmed, gid);
@@ -136,6 +137,7 @@ public sealed class ATag
         if (fileIds.Count == 0) return [];
         using var conn = Database.Open();
         using var tx = conn.Tx();
+        foreach (var tagId in addTagIds.Concat(removeTagIds)) CommunityTags.EnsureEditableTag(conn, tagId);
         foreach (var fileId in fileIds)
         {
             foreach (var tagId in addTagIds)
@@ -165,6 +167,7 @@ public sealed class ATag
     {
         using var conn = Database.Open();
         using var tx = conn.Tx();
+        CommunityTags.EnsureEditableTag(conn, tagId);
         var fileIds = conn.Query("SELECT file_id FROM afile_tags WHERE tag_id = ?1", r => r.Id<FileId>(0), tagId);
         int result = conn.Exec("DELETE FROM atags WHERE id = ?1", tagId);
         if (result > 0)
@@ -187,6 +190,7 @@ public sealed class ATag
         var trimmed = newName.Trim();
         if (trimmed.Length == 0) throw new PhotoLibraryException("Tag name cannot be empty");
         using var conn = Database.Open();
+        CommunityTags.EnsureEditableTag(conn, tagId);
         if (conn.QueryLongOpt("SELECT id FROM atags WHERE name = ?1 COLLATE NOCASE AND id != ?2", trimmed, tagId) is not null)
             throw new PhotoLibraryException("A tag with this name already exists");
         return conn.Exec("UPDATE atags SET name = ?1 WHERE id = ?2", trimmed, tagId);

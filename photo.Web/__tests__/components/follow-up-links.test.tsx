@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react"
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { FollowUpLinks } from "@/components/follow-up-links"
 import type { FollowUpEntry, FollowUpThread } from "@/lib/types"
 
@@ -24,6 +24,9 @@ const freeView: FollowUpThread = {
   posts: [entry(1, { canOpen: false, thumbnailId: null }), entry(2, { canOpen: false, thumbnailId: null }), entry(3)],
 }
 
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/post/p3" }))
+
 describe("FollowUpLinks", () => {
   it("renders nothing for a Post without Follow-ups", () => {
     const { container } = render(
@@ -42,12 +45,12 @@ describe("FollowUpLinks", () => {
     expect(screen.getByRole("link", { name: "Upgrade to Paid Tier" })).toHaveAttribute("href", "/account")
   })
 
-  it("offers guests the join copy", () => {
+  it("offers guests the join copy, returning them to the Post after sign-in", () => {
     render(<FollowUpLinks thread={freeView} currentPostId="p3" ownerAlias="jess.m" viewerIsGuest />)
 
     fireEvent.click(screen.getByRole("button", { name: "Version 2 (Paid Tier)" }))
 
-    expect(screen.getByRole("link", { name: "Join and upgrade" })).toHaveAttribute("href", "/api/auth/signin")
+    expect(screen.getByRole("link", { name: "Join and upgrade" })).toHaveAttribute("href", "/signin?callbackUrl=%2Fpost%2Fp3")
   })
 
   it("shows the critic banner linking to the latest Post", () => {

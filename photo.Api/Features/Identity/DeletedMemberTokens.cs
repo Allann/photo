@@ -9,6 +9,7 @@ namespace photo.Api.Features.Identity;
 /// <summary>
 /// Access tokens outlive a sign-in, so after Account Deletion any token the Member still holds must stop working
 /// at once: every validated token is checked against the account, and a deleted Member's is refused (401).
+/// The same check notes a sign-in with no Member profile at all (see <see cref="MemberProfileGate"/>).
 /// </summary>
 public static class DeletedMemberTokens
 {
@@ -27,8 +28,12 @@ public static class DeletedMemberTokens
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<PhotoDbContext>();
                 var memberId = new MemberId(id);
-                if (await db.Users.OfType<DeletedMember>().AnyAsync(u => u.Id == memberId, context.HttpContext.RequestAborted))
-                    context.Fail("This account has been deleted.");
+                var account = await db.Users.Where(u => u.Id == memberId)
+                    .Select(u => new { Deleted = u is DeletedMember })
+                    .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (account is null) MemberProfileGate.MarkMissing(context.HttpContext);
+                else if (account.Deleted) context.Fail("This account has been deleted.");
             };
         });
 }

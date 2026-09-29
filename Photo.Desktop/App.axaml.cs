@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Photo.Desktop.Community;
 using Photo.Desktop.Infrastructure;
 using Photo.Desktop.Services;
 using Photo.Desktop.Theming;
@@ -51,6 +52,10 @@ public partial class App : Application
             LibrarySession.Load();
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             desktop.MainWindow = new MainWindow { DataContext = new MainViewModel() };
+
+            // The optional Community connection: restore a stored session and resume queued Shares.
+            ShareQueue.Start();
+            _ = CommunitySession.Instance.RestoreAsync();
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -62,6 +67,7 @@ public partial class App : Application
     public static void Shutdown()
     {
         if (Interlocked.Exchange(ref _shutdown, 1) != 0) return;
+        ShareQueue.Stop();
         try
         {
             var session = LibrarySession.Current;

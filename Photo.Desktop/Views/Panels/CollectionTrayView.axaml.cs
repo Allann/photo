@@ -36,18 +36,22 @@ public partial class CollectionTrayView : UserControl
 
     void OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = DragDropEffects.None;
-        bool ok = Views.ContentDrag.Current is { Count: > 0 } && NodeAt(e) is { Tag: ACollection };
-        if (ok) e.DragEffects = DragDropEffects.Copy;
+        bool ok = CanDrop(e);
+        e.DragEffects = ok ? DragDropEffects.Copy : DragDropEffects.None;
         SetTarget(ok ? RowAt(e) : null);
         e.Handled = true;
     }
+
+    static bool CanDrop(DragEventArgs e) => Views.ContentDrag.Current is { Count: > 0 } && AcceptsDrop(NodeAt(e));
+
+    /// <summary>Files can be dropped on a Member's own collection, never on the Community Collection.</summary>
+    static bool AcceptsDrop(SidebarNode? node) => node is { Tag: ACollection { IsProtected: false } };
 
     async void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
         SetTarget(null);
-        if (DataContext is not CollectionTrayViewModel vm || NodeAt(e) is not { Tag: ACollection collection }) return;
+        if (DataContext is not CollectionTrayViewModel vm || NodeAt(e) is not { Tag: ACollection { IsProtected: false } collection }) return;
         var ids = Views.ContentDrag.Current;
         if (ids is not { Count: > 0 }) return;
         await vm.AddFiles(collection.Id, ids);

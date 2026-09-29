@@ -8,4 +8,5 @@
   <Project Path="Photo.Library/Photo.Library.csproj" />
   <Project Path="Photo.Library.Tests/Photo.Library.Tests.csproj" />
   <Project Path="Photo.Desktop/Photo.Desktop.csproj" />
+  <Project Path="Photo.Desktop.Tests/Photo.Desktop.Tests.csproj" />
 </Solution>

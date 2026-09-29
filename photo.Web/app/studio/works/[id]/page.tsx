@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { notFound } from "next/navigation"
+import { requireSession } from "@/lib/require-session"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { AddVersionPanel } from "@/components/add-version-panel"
@@ -10,10 +10,9 @@ import type { Work } from "@/lib/types"
 
 // Owner-only: the API answers 403/404 for anyone else's Work, which lands here as not-found.
 export default async function StudioWorkPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) redirect("/api/auth/signin")
 
   const { id } = await params
+  await requireSession(`/studio/works/${id}`)
   const work = await serverApi<Work>(`/works/${id}`)
   if (!work) notFound()
 

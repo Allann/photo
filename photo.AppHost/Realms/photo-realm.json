@@ -40,6 +40,24 @@
         "http://web-photo.dev.localhost:3000",
         "https://web-photo.dev.localhost:3000"
       ]
+    },
+    {
+      "clientId": "photo-desktop",
+      "name": "Talovyn Desktop",
+      "description": "Native app: system browser, authorisation code with PKCE, loopback redirect on any port (RFC 8252). Keep in sync with KeycloakAdminService.DesktopClient.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1/*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1/*"
+      }
     }
   ],
   "requiredActions": [

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using photo.Api;
 using photo.Api.Features.Auth;
 using photo.Api.Features.Critique;
+using photo.Api.Features.DevSeed;
 using photo.Api.Features.Events;
 using photo.Api.Features.Groups;
 using photo.Api.Features.Health;
@@ -33,6 +34,10 @@ builder.Services.AddHostedService<GalleryLapseWorker>();
 builder.Services.AddHostedService<GroupLifecycleWorker>();
 builder.Services.AddSingleton<DataExportQueue>();
 builder.Services.AddHostedService<DataExportWorker>();
+
+// Local sample data for trying the web (the AppHost sets DevSeed__Enabled). Never runs outside Development.
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DevSeed:Enabled"))
+    builder.Services.AddHostedService<DevSeeder>();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -66,6 +71,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseMemberProfileGate();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();

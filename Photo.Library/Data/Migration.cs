@@ -106,6 +106,8 @@ public static class Migration
             WHERE true
             ON CONFLICT(folder_id, scanner) DO UPDATE SET version = 0, updated_at = excluded.updated_at;
             """),
+        new(20, "Community sharing: share records and the protected Community Collection", ""),
+        new(21, "Community: Share dialog choices, status read-back, Community Tags and Series", ""),
     ];
 
     static void MigrateUniqueAlbumFiles(SqliteConnection conn)
@@ -309,6 +311,14 @@ public static class Migration
                         }
                         tx.Commit();
                     }
+                    break;
+                case 20:
+                    AddColumnIfMissing(conn, 20, "acollections", "kind", "TEXT");
+                    Run(conn, 20, CommunityShares.SchemaSql);
+                    break;
+                case 21:
+                    try { CommunityShares.Migrate21(conn); }
+                    catch (Exception e) { throw new PhotoLibraryException($"Migration 21 failed: {e.Message}"); }
                     break;
                 default:
                     if (!string.IsNullOrWhiteSpace(m.Sql)) Run(conn, m.Version, m.Sql);

@@ -113,6 +113,19 @@ export interface Gallery {
   works: GalleryWork[]
 }
 
+/** A public, recent Work from a Member Gallery for Talovyn's community-facing surfaces. */
+export interface CommunityGalleryWork {
+  memberId: string
+  memberAlias: string
+  workId: string
+  thumbnailId: string
+  exhibitedAt: string
+}
+
+export interface CommunityGallery {
+  works: CommunityGalleryWork[]
+}
+
 /** A Series as its owner manages it in the Studio (Paid Tier). */
 export interface Series {
   id: string

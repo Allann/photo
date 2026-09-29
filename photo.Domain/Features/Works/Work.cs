@@ -15,6 +15,12 @@ public sealed class Work
     public ShootingContext? ShootingContext { get; private set; }
     public UtcTimestamp CreatedAt { get; private set; } = null!;
 
+    /// <summary>
+    /// The key Talovyn Desktop sends with a Share, so a retried upload returns this Work instead of creating
+    /// a second one. Unique per owner; null for Works shared from the web.
+    /// </summary>
+    public Guid? ShareKey { get; private set; }
+
     /// <summary>Null while the Work appears only to its owner.</summary>
     public Exhibit? Exhibit { get; private set; }
 
@@ -38,7 +44,8 @@ public sealed class Work
     private Work() { }
 
     /// <summary>Shares a photo as a new Work with Version 1. A new Work is neither Exhibited nor Posted.</summary>
-    public static Work Share(MemberId owner, IngestResult ingest, ShootingContext? shootingContext, UtcTimestamp now)
+    public static Work Share(MemberId owner, IngestResult ingest, ShootingContext? shootingContext, UtcTimestamp now,
+        Guid? shareKey = null)
     {
         var work = new Work
         {
@@ -46,6 +53,7 @@ public sealed class Work
             OwnerId = owner,
             ShootingContext = shootingContext,
             CreatedAt = now,
+            ShareKey = shareKey,
             _lastVersionNumber = 1,
         };
         work._versions.Add(new WorkVersion(work.Id, 1, ingest, note: null, now));
@@ -56,10 +64,10 @@ public sealed class Work
     /// Adds a later Version, which becomes the current Version. Existing Posts keep theirs.
     /// Works are never merged automatically: the owner always chooses which Work a Version joins.
     /// </summary>
-    public WorkVersion AddVersion(IngestResult ingest, VersionNote? note, UtcTimestamp now)
+    public WorkVersion AddVersion(IngestResult ingest, VersionNote? note, UtcTimestamp now, Guid? shareKey = null)
     {
         _lastVersionNumber = NextVersionNumber;
-        var version = new WorkVersion(Id, _lastVersionNumber, ingest, note, now);
+        var version = new WorkVersion(Id, _lastVersionNumber, ingest, note, now, shareKey);
         _versions.Add(version);
         return version;
     }
@@ -78,6 +86,9 @@ public sealed class Work
         _versions.Remove(version);
         return version;
     }
+
+    /// <summary>The Version Desktop already added with this share key, if any.</summary>
+    public WorkVersion? VersionSharedWith(Guid shareKey) => _versions.FirstOrDefault(v => v.ShareKey == shareKey);
 
     public bool IsOwnedBy(MemberId member) => OwnerId == member;
 

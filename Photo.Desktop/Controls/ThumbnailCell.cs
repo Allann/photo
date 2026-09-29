@@ -48,6 +48,21 @@ public sealed class ThumbnailCell : Control
     static Bitmap? _placeholder;
 
     public int FileIndex { get; private set; } = -1;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _shareStatus = Infrastructure.AppEvents.On(Community.ShareQueue.ChangedEvent, _ => InvalidateVisual());
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _shareStatus?.Dispose();
+        _shareStatus = null;
+    }
+
+    IDisposable? _shareStatus;
     public FileItem? Item => _item;
 
     public event Action<ThumbnailCell, KeyModifiers>? Clicked;
@@ -290,79 +305,124 @@ public sealed class ThumbnailCell : Control
     static readonly IBrush BadgeText = new SolidColorBrush(Color.FromArgb(0xF0, 255, 255, 255));
     static readonly Typeface BadgeFont = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
-    sealed record BadgePart(string? Icon, string? Text, IBrush? IconBrush = null, double IconRotation = 0);
+    internal sealed record BadgePart(string? Icon, string? Text, IBrush? IconBrush = null, double IconRotation = 0);
 
     void DrawBadges(DrawingContext ctx, Rect image)
     {
         var file = _item!.File;
-        var palette = ThemeManager.Current;
-        var top = new List<List<BadgePart>>();
+        DrawBadgeRow(ctx, image.X + 2, image.Y + 2, TopBadges(file, _item.Rotate, ThemeManager.Current));
 
-        int rating = file.Rating ?? 0;
-        int culling = file.CullingFlag ?? 0;
-        string? cullingIcon = culling == 1 ? "flag-fill" : culling == 2 ? "flag-off" : null;
-        IBrush? cullingBrush = culling == 1 ? new SolidColorBrush(palette["primary"]) : culling == 2 ? new SolidColorBrush(palette["error"]) : null;
-        if (file.IsFavorite == true)
-        {
-            var parts = new List<BadgePart> { new("heart-fill", rating > 0 ? rating.ToString(CultureInfo.InvariantCulture) : null, new SolidColorBrush(palette["error"])) };
-            if (cullingIcon is not null) parts.Add(new(cullingIcon, null, cullingBrush));
-            top.Add(parts);
-        }
-        else if (rating > 0)
-        {
-            var parts = new List<BadgePart> { new("star-filled", rating.ToString(CultureInfo.InvariantCulture), new SolidColorBrush(palette["warning"])) };
-            if (cullingIcon is not null) parts.Add(new(cullingIcon, null, cullingBrush));
-            top.Add(parts);
-        }
-        else if (cullingIcon is not null)
-        {
-            top.Add([new(cullingIcon, null, cullingBrush)]);
-        }
-
-        var meta = new List<BadgePart>();
-        if (file.HasTags == true) meta.Add(new("tag", null));
-        if (file.HasCollections == true) meta.Add(new("bookmark", null));
-        if (!string.IsNullOrEmpty(file.Comments)) meta.Add(new("comment", null));
-        int rot = ((_item.Rotate % 360) + 360) % 360;
-        if (rot > 0) meta.Add(new("rotate-right", null, null, rot));
-        if (meta.Count > 0) top.Add(meta);
-
-        double x = image.X + 2, y = image.Y + 2;
-        foreach (var badge in top)
-        {
-            var w = DrawBadge(ctx, x, y, badge, BadgeMutedBackground);
-            x += w + 2;
-        }
-
-        // Bottom badges.
-        var bottom = new List<List<BadgePart>>();
-        bool isLive = file.MediaSubtype == "live_photo" && !string.IsNullOrEmpty(file.LivePhotoVideoPath);
-        bool isMotion = file.MediaSubtype == "motion_photo";
-        if (isLive || isMotion)
-            bottom.Add([new("live-photo", Loc.Instance.Get(isLive ? "image_viewer.live" : "image_viewer.motion"))]);
-        if (file.MediaSubtype == "raw_jpeg_pair")
-        {
-            var ext = Fmt.FileExtension(file.LivePhotoVideoPath).ToLowerInvariant();
-            bottom.Add([new(null, ext is "heic" or "heif" or "hif" ? "RAW+HEIC" : "RAW+JPEG")]);
-        }
-        if (file.FileType == 2 && file.Duration is { } duration) bottom.Add([new(null, Fmt.Duration(duration))]);
-        var dedup = _ctx.DedupStatus?.Invoke(_item.Id);
-        if (!string.IsNullOrEmpty(dedup)) bottom.Add([new(null, dedup == "keep" ? "KEEP" : "DUP")]);
-
+        var bottom = BottomBadges(file, _ctx.DedupStatus?.Invoke(_item.Id));
         double by = image.Bottom - 22;
-        var summary = ThumbnailBadgeText(file);
-        if (!string.IsNullOrEmpty(summary))
-        {
-            double sy = bottom.Count > 0 ? by - 22 : by;
-            DrawBadge(ctx, image.X + 2, sy, [new(null, summary)], BadgeMutedBackground);
-        }
-        x = image.X + 2;
-        foreach (var badge in bottom)
-        {
-            var w = DrawBadge(ctx, x, by, badge, BadgeMutedBackground);
-            x += w + 2;
-        }
+        DrawSummaryBadge(ctx, image.X + 2, bottom.Count > 0 ? by - 22 : by, ThumbnailBadgeText(file));
+        DrawBadgeRow(ctx, image.X + 2, by, bottom);
     }
+
+    void DrawBadgeRow(DrawingContext ctx, double x, double y, List<List<BadgePart>> badges)
+    {
+        foreach (var badge in badges) x += DrawBadge(ctx, x, y, badge, BadgeMutedBackground) + 2;
+    }
+
+    void DrawSummaryBadge(DrawingContext ctx, double x, double y, string summary)
+    {
+        if (!string.IsNullOrEmpty(summary)) DrawBadge(ctx, x, y, [new(null, summary)], BadgeMutedBackground);
+    }
+
+    /// <summary>Top-left, in order: favourite or rating (with the culling flag), file metadata, Community status.</summary>
+    internal static List<List<BadgePart>> TopBadges(AFile file, int rotate, ThemePalette palette)
+    {
+        List<List<BadgePart>> top = [];
+        top.AddRange(RatingBadges(file, palette));
+        top.AddRange(MetaBadges(file, rotate));
+        top.AddRange(CommunityBadges(file, palette));
+        return top;
+    }
+
+    /// <summary>A heart (favourite, with its rating) or a star (rating), followed by the culling flag; or the flag alone.</summary>
+    static IEnumerable<List<BadgePart>> RatingBadges(AFile file, ThemePalette palette)
+    {
+        List<BadgePart> parts = [.. LeadPart(file, palette), .. CullingPart(file.CullingFlag ?? 0, palette)];
+        return parts.Count > 0 ? [parts] : [];
+    }
+
+    static IEnumerable<BadgePart> LeadPart(AFile file, ThemePalette palette)
+    {
+        var rating = RatingText(file.Rating ?? 0);
+        if (file.IsFavorite == true) return [new("heart-fill", rating, new SolidColorBrush(palette["error"]))];
+        return rating is null ? [] : [new("star-filled", rating, new SolidColorBrush(palette["warning"]))];
+    }
+
+    static string? RatingText(int rating) => rating > 0 ? rating.ToString(CultureInfo.InvariantCulture) : null;
+
+    static IEnumerable<BadgePart> CullingPart(int culling, ThemePalette palette) => culling switch
+    {
+        1 => [new("flag-fill", null, new SolidColorBrush(palette["primary"]))],
+        2 => [new("flag-off", null, new SolidColorBrush(palette["error"]))],
+        _ => [],
+    };
+
+    static readonly (string Icon, Func<AFile, bool> Has)[] MetaFlags =
+    [
+        ("tag", f => f.HasTags == true),
+        ("bookmark", f => f.HasCollections == true),
+        ("comment", f => !string.IsNullOrEmpty(f.Comments)),
+    ];
+
+    /// <summary>Tags, collections, comment and pending rotation share one badge.</summary>
+    static IEnumerable<List<BadgePart>> MetaBadges(AFile file, int rotate)
+    {
+        var meta = MetaFlags.Where(m => m.Has(file)).Select(m => new BadgePart(m.Icon, null)).ToList();
+        int rot = ((rotate % 360) + 360) % 360;
+        if (rot > 0) meta.Add(new("rotate-right", null, null, rot));
+        return meta.Count > 0 ? [meta] : [];
+    }
+
+    /// <summary>Bottom-left, in order: live or motion photo, RAW pair, video length, duplicate review.</summary>
+    internal static List<List<BadgePart>> BottomBadges(AFile file, string? dedup)
+    {
+        BadgePart?[] parts = [LivePart(file), PairPart(file), DurationPart(file), DedupPart(dedup)];
+        return parts.OfType<BadgePart>().Select(p => new List<BadgePart> { p }).ToList();
+    }
+
+    static BadgePart? LivePart(AFile file) => LiveKey(file) is { } key ? new("live-photo", Loc.Instance.Get(key)) : null;
+
+    internal static string? LiveKey(AFile file) =>
+        file.MediaSubtype == "live_photo" && !string.IsNullOrEmpty(file.LivePhotoVideoPath) ? "image_viewer.live"
+        : file.MediaSubtype == "motion_photo" ? "image_viewer.motion"
+        : null;
+
+    static BadgePart? PairPart(AFile file) =>
+        file.MediaSubtype == "raw_jpeg_pair" ? new(null, PairLabel(Fmt.FileExtension(file.LivePhotoVideoPath).ToLowerInvariant())) : null;
+
+    internal static string PairLabel(string companionExtension) =>
+        companionExtension is "heic" or "heif" or "hif" ? "RAW+HEIC" : "RAW+JPEG";
+
+    static BadgePart? DurationPart(AFile file) =>
+        file.FileType == 2 && file.Duration is { } duration ? new(null, Fmt.Duration(duration)) : null;
+
+    static BadgePart? DedupPart(string? dedup) =>
+        string.IsNullOrEmpty(dedup) ? null : new(null, dedup == "keep" ? "KEEP" : "DUP");
+
+    /// <summary>Shared to Community: a cloud with the status (Queued, Uploading, Failed), or just the cloud once Live.</summary>
+    static IEnumerable<List<BadgePart>> CommunityBadges(AFile file, ThemePalette palette) =>
+        ShareStatusOf(file) is { } status
+            ? [[new("cloud", ShareStatusText(status), new SolidColorBrush(palette[ShareStatusTone[status]]))]]
+            : [];
+
+    static readonly Dictionary<ShareStatus, string> ShareStatusTone = new()
+    {
+        [ShareStatus.Queued] = "info",
+        [ShareStatus.Uploading] = "info",
+        [ShareStatus.Live] = "success",
+        [ShareStatus.Failed] = "error",
+    };
+
+    static ShareStatus? ShareStatusOf(AFile file) =>
+        file.Id is { } id && Community.ShareQueue.Statuses.TryGetValue(id, out var share) ? share.Status : null;
+
+    /// <summary>Live needs no words; the other states say where the Share is.</summary>
+    static string? ShareStatusText(ShareStatus status) =>
+        status == ShareStatus.Live ? null : Infrastructure.Loc.Instance.Get($"community.status_{status}");
 
     double DrawBadge(DrawingContext ctx, double x, double y, List<BadgePart> parts, IBrush background)
     {

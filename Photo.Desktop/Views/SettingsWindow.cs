@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Photo.Desktop.Community;
 using Photo.Desktop.Controls;
 using Photo.Desktop.Infrastructure;
 using Photo.Desktop.Services;
@@ -13,7 +14,7 @@ using Photo.Desktop.Views.Dialogs;
 
 namespace Photo.Desktop.Views;
 
-/// <summary>Settings window (Settings.vue): tabs for general, browse, grid, viewer, search, advanced, shortcuts and about.</summary>
+/// <summary>Settings window (Settings.vue): tabs for general, browse, grid, viewer, search, advanced, Community, shortcuts and about.</summary>
 public sealed class SettingsWindow : Window
 {
     static SettingsWindow? _instance;
@@ -23,7 +24,7 @@ public sealed class SettingsWindow : Window
     static readonly string[] Tabs =
     [
         "settings.general.title", "settings.browse.title", "settings.grid.title", "settings.image_view.title",
-        "settings.image_search.title", "settings.advanced.title", "settings.shortcuts.title", "settings.about.title",
+        "settings.image_search.title", "settings.advanced.title", "community.title", "settings.shortcuts.title", "settings.about.title",
     ];
 
     readonly StackPanel _tabList = new() { Spacing = 2 };
@@ -81,11 +82,13 @@ public sealed class SettingsWindow : Window
         UiSettings.Instance.PropertyChanged += OnAnySettingChanged;
         L.LanguageChanged += OnLanguageChanged;
         _progressSub = AppEvents.On("image_search_model_download_progress", OnDownloadProgress);
+        CommunitySession.Instance.PropertyChanged += OnCommunityChanged;
         Closed += (_, _) =>
         {
             UiSettings.Instance.PropertyChanged -= OnAnySettingChanged;
             L.LanguageChanged -= OnLanguageChanged;
             _progressSub?.Dispose();
+            CommunitySession.Instance.PropertyChanged -= OnCommunityChanged;
         };
         WindowSetup.Apply(this);
         WindowStateStore.Track(this, "settings");
@@ -137,17 +140,9 @@ public sealed class SettingsWindow : Window
             _tabList.Children.Add(b);
         }
         _page.Children.Clear();
-        switch (tab)
-        {
-            case 0: GeneralTab(); break;
-            case 1: BrowseTab(); break;
-            case 2: GridTab(); break;
-            case 3: ViewerTab(); break;
-            case 4: SearchTab(); break;
-            case 5: AdvancedTab(); break;
-            case 6: ShortcutsTab(); break;
-            case 7: AboutTab(); break;
-        }
+        // In the same order as Tabs.
+        Action[] pages = [GeneralTab, BrowseTab, GridTab, ViewerTab, SearchTab, AdvancedTab, CommunityTab, ShortcutsTab, AboutTab];
+        pages[tab]();
         _scroll.Offset = default;
     }
 
@@ -225,6 +220,79 @@ public sealed class SettingsWindow : Window
     // ---------------------------------------------------------------------------------
     // Tabs
     // ---------------------------------------------------------------------------------
+
+    void OnCommunityChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (S.TabIndex == 6) Dispatcher.UIThread.Post(Render);
+    }
+
+    /// <summary>The optional Community connection: sign in through the browser, see who is signed in, sign out.</summary>
+    void CommunityTab()
+    {
+        var session = CommunitySession.Instance;
+        var account = Section("community.section_account");
+        AccountRows(account, session);
+        ShareSummaryRow(account);
+        ConnectionRows(Section("community.section_connection"), session);
+    }
+
+    static void AccountRows(StackPanel account, CommunitySession session)
+    {
+        if (session.IsSignedIn) SignedInRows(account, session);
+        else SignedOutRow(account, session);
+        ProblemRow(account, session.Problem);
+    }
+
+    /// <summary>Sign in, or cancel while the browser is open.</summary>
+    static void SignedOutRow(StackPanel account, CommunitySession session)
+    {
+        if (session.IsBusy) Row(account, L.Get("community.sign_in_waiting"), ActionButton(L.Get("community.cancel"), session.CancelSignIn));
+        else Row(account, L.Get("community.sign_in"), ActionButton(L.Get("community.sign_in"), () => _ = session.SignInAsync()), L.Get("community.signed_out_hint"));
+    }
+
+    static void ProblemRow(StackPanel account, string? problem)
+    {
+        if (problem is null) return;
+        account.Children.Add(new TextBlock { Text = L.T("community.problem", ("message", problem)), FontSize = 12, Opacity = 0.6, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) });
+    }
+
+    static void SignedInRows(StackPanel account, CommunitySession session)
+    {
+        var profile = session.Profile;
+        var who = profile is null ? L.Get("community.signed_in") : L.T("community.signed_in_as", ("alias", profile.Alias));
+        Row(account, who, ActionButton(L.Get("community.sign_out"), () => _ = session.SignOutAsync()));
+        if (profile is not null) Row(account, L.Get("community.tier"), new TextBlock { Text = profile.Tier, FontSize = 13 });
+    }
+
+    static void ShareSummaryRow(StackPanel account)
+    {
+        var shares = ShareQueue.Statuses.Values.ToList();
+        if (shares.Count == 0) return;
+        int Count(Func<CommunityShare, bool> match) => shares.Count(match);
+        var failed = Count(x => x.Status == ShareStatus.Failed);
+        Row(account, L.T("community.status_summary",
+                ("live", Count(x => x.Status == ShareStatus.Live)),
+                ("pending", Count(x => x.Status is ShareStatus.Queued or ShareStatus.Uploading)),
+                ("failed", failed)),
+            ActionButton(L.Get("community.retry_failed"), () => _ = ShareQueue.RetryFailedAsync(), failed > 0));
+    }
+
+    /// <summary>Where Community is; fixed while the AppHost provides it, and the issuer while signed in.</summary>
+    static void ConnectionRows(StackPanel connection, CommunitySession session)
+    {
+        var fixedByHost = CommunityEndpoints.FromEnvironment;
+        var endpoints = session.Endpoints;
+        Row(connection, L.Get("community.api_url"), UrlBox(endpoints.ApiUrl, v => S.CommunityApiUrl = v, !fixedByHost),
+            fixedByHost ? L.Get("community.set_by_apphost") : null);
+        Row(connection, L.Get("community.issuer"), UrlBox(endpoints.Issuer, v => S.CommunityIssuer = v, !fixedByHost && !session.IsSignedIn));
+    }
+
+    static TextBox UrlBox(string value, Action<string> set, bool enabled)
+    {
+        var box = new TextBox { Text = value, MinWidth = 280, FontSize = 13, IsEnabled = enabled };
+        box.LostFocus += (_, _) => set(box.Text?.Trim() ?? "");
+        return box;
+    }
 
     void GeneralTab()
     {

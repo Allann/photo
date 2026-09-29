@@ -779,6 +779,10 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
 
+                    b.Property<Guid?>("ShareKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("share_key");
+
                     b.Property<string>("ShootingContext")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -791,6 +795,10 @@ namespace photo.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("OwnerId", "ShareKey")
+                        .IsUnique()
+                        .HasFilter("share_key IS NOT NULL");
 
                     b.ToTable("work", (string)null);
                 });
@@ -819,6 +827,10 @@ namespace photo.Infrastructure.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("integer")
                         .HasColumnName("number");
+
+                    b.Property<Guid?>("ShareKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("share_key");
 
                     b.Property<string>("ThumbnailId")
                         .IsRequired()
@@ -878,6 +890,10 @@ namespace photo.Infrastructure.Migrations
 
                     b.HasIndex("WorkId", "Number")
                         .IsUnique();
+
+                    b.HasIndex("WorkId", "ShareKey")
+                        .IsUnique()
+                        .HasFilter("share_key IS NOT NULL");
 
                     b.ToTable("work_version", (string)null);
                 });

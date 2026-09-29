@@ -7,8 +7,10 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume()
     .AddDatabase("photo");
 
+// The emulator needs its own data volume: without one, every AppHost restart starts Azurite empty while
+// Postgres (which has a volume) keeps the Versions pointing at the images, so every image breaks.
 var storage = builder.AddAzureStorage("storage")
-    .RunAsEmulator();
+    .RunAsEmulator(emulator => emulator.WithDataVolume());
 
 var blobs = storage.AddBlobs("blobs");
 
@@ -43,6 +45,8 @@ var api = builder.AddProject<Projects.photo_Api>("api")
     .WithEnvironment("KeycloakAdmin__Realm", "photo")
     .WithEnvironment("KeycloakAdmin__AdminUsername", keycloakAdminUsername)
     .WithEnvironment("KeycloakAdmin__AdminPassword", keycloakAdminPassword)
+    // Seeds sample Members, Groups and Works into an empty database (see DevSeeder; password P@ssword1!).
+    .WithEnvironment("DevSeed__Enabled", "true")
     .WaitFor(postgres)
     .WaitFor(keycloak)
     .WithSwagger()
@@ -52,7 +56,10 @@ var api = builder.AddProject<Projects.photo_Api>("api")
 // Talovyn Desktop is the personal-library entry point into Talovyn Community. It is
 // an Avalonia executable, so it is hosted as an executable resource rather than
 // an ASP.NET Core project resource.
-builder.AddExecutable("desktop", "dotnet", "../Photo.Desktop", "run");
+builder.AddExecutable("desktop", "dotnet", "../Photo.Desktop", "run")
+    // Where "Sign in to Community" and Share go (the photo-desktop client in the realm).
+    .WithEnvironment("TALOVYN_COMMUNITY_API_URL", api.GetEndpoint("http"))
+    .WithEnvironment("TALOVYN_COMMUNITY_ISSUER", ReferenceExpression.Create($"{keycloakHttp}/realms/photo"));
 
 // ─── Next.js web frontend ────────────────────────────────────────────────────
 // Aspire.Hosting.JavaScript runs `npm run dev` inside photo.Web/ and wires

@@ -221,12 +221,13 @@ public static class ImageUtil
         if (img.ColorSpace is not (ColorSpace.sRGB or ColorSpace.Gray or ColorSpace.RGB)) img.ColorSpace = ColorSpace.sRGB;
     }
 
-    /// <summary>Encode as baseline JPEG, dropping alpha (to_rgb8) and metadata.</summary>
-    public static byte[] EncodeJpeg(MagickImage img, int quality)
+    /// <summary>Encode as baseline JPEG, dropping alpha (to_rgb8) and metadata; <paramref name="exif"/> is written in its place.</summary>
+    public static byte[] EncodeJpeg(MagickImage img, int quality, IExifProfile? exif = null)
     {
         NormalizeColor(img);
         if (img.HasAlpha) img.Alpha(AlphaOption.Off);
         img.Strip();
+        if (exif is not null) img.SetProfile(exif);
         img.Depth = 8;
         img.Quality = (uint)quality;
         img.Format = MagickFormat.Jpeg;

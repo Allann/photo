@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using Photo.Desktop.Community;
 using Photo.Desktop.Infrastructure;
 using Photo.Desktop.Models;
 using Photo.Desktop.Services;
@@ -282,6 +283,28 @@ public sealed partial class ContentViewModel
         if (CollectionDialogRequested is { } handler) await handler(items.Select(i => i.Id).ToList());
     }
 
+    /// <summary>Shares the chosen images to Community as new Works (see <see cref="CommunityActions"/>).</summary>
+    public async Task ShareToCommunity() =>
+        await CommunityFlow().ShareAsync((await ActionItems()).Where(i => i.IsImage).Select(i => (i.Id, i.Name)).ToList());
+
+    /// <summary>Removes the chosen files from Community; the local files are never touched.</summary>
+    public async Task RemoveFromCommunity() =>
+        await CommunityFlow().RemoveAsync((await ActionItems()).Select(i => i.Id).ToList());
+
+    /// <summary>Menu entry points: act on the file at <paramref name="index"/>, or the selection when it is -1 (as RunAction).</summary>
+    public Task ShareToCommunityAt(int index) => AtIndex(index, ShareToCommunity);
+
+    public Task RemoveFromCommunityAt(int index) => AtIndex(index, RemoveFromCommunity);
+
+    Task AtIndex(int index, Func<Task> action)
+    {
+        if (IsSlideShow) return Task.CompletedTask;
+        if (index >= 0) SelectedIndex = index;
+        return action();
+    }
+
+    CommunityActions CommunityFlow() => new(new CommunityDialogs(ConfirmLargeBatch), CommunitySession.Instance, AppShareQueue.Instance);
+
     /// <summary>Update has_tags / has_collections flags after a dialog applied changes.</summary>
     public void ApplyFileFlags(IEnumerable<(FileId FileId, bool? HasTags, bool? HasCollections)> states)
     {
@@ -562,6 +585,8 @@ public sealed partial class ContentViewModel
         catch (Exception e)
         {
             Log.Error(e.Message);
+            // The Community Collection refuses: its files leave only by removing them from Community.
+            if (e is PhotoLibraryException) Toast.Error(e.Message);
             return;
         }
         RemoveFromList(ids.ToHashSet());

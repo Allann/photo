@@ -69,7 +69,8 @@ public sealed class AddToCollectionDialog : ModalDialog
         {
             var ids = _fileIds;
             var (list, counts) = await Task.Run(() => (ACollection.List(), ACollection.GetSelectionCounts(ids)));
-            _collections = list;
+            // The Community Collection is filled only by sharing, so it is not offered here.
+            _collections = list.Where(c => !c.IsProtected).ToList();
             if (initial)
             {
                 foreach (var c in counts)

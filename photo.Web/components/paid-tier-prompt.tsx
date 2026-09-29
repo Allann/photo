@@ -1,6 +1,8 @@
 "use client"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
+import { signInPath } from "@/lib/sign-in"
 
 interface Props {
   versionNumber: number
@@ -13,6 +15,7 @@ interface Props {
 /** Shown when a guest or Free Tier Member opens an earlier Version of a Follow-up. */
 export function PaidTierPrompt({ versionNumber, versionCount, ownerAlias, viewerIsGuest, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const pathname = usePathname()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -37,7 +40,7 @@ export function PaidTierPrompt({ versionNumber, versionCount, ownerAlias, viewer
       </p>
       <div className="mt-5 flex gap-3">
         <Link
-          href={viewerIsGuest ? "/api/auth/signin" : "/account"}
+          href={viewerIsGuest ? signInPath(pathname) : "/account"}
           className="bg-amber-500 hover:bg-amber-600 text-zinc-950 text-sm font-medium px-4 py-2"
         >
           {viewerIsGuest ? "Join and upgrade" : "Upgrade to Paid Tier"}

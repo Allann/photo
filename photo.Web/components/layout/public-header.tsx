@@ -6,7 +6,8 @@ import { AuthHeader } from "@/components/layout/auth-header"
 /** Header for server-rendered public pages: the signed-in header once there is a session. */
 export async function PublicHeader() {
   const session = await auth()
-  if (session) return <AuthHeader />
+  // A session whose Keycloak refresh failed counts as signed out.
+  if (session && !session.error) return <AuthHeader />
 
   return (
     <header className="border-b border-zinc-800 bg-zinc-950">

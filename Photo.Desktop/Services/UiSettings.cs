@@ -222,6 +222,10 @@ public sealed partial class GeneralSettings : SettingsNode
     /// <summary>"global" | "tianditu".</summary>
     [ObservableProperty] public partial string MapProvider { get; set; } = "global";
     [ObservableProperty] public partial string TiandituToken { get; set; } = "";
+    /// <summary>Community API base URL; the AppHost's TALOVYN_COMMUNITY_API_URL overrides it.</summary>
+    [ObservableProperty] public partial string CommunityApiUrl { get; set; } = "";
+    /// <summary>Keycloak realm URL for Community sign-in; the AppHost's TALOVYN_COMMUNITY_ISSUER overrides it.</summary>
+    [ObservableProperty] public partial string CommunityIssuer { get; set; } = "";
     [ObservableProperty] public partial int MapMarkerSize { get; set; } = 64;
     [ObservableProperty] public partial GridSettings Grid { get; set; } = new();
     /// <summary>0: previous/next, 1: zoom.</summary>

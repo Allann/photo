@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { notFound } from "next/navigation"
+import { requireSession } from "@/lib/require-session"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { ResolveReportButton } from "@/components/moderation"
@@ -8,10 +8,8 @@ import type { Group, Report } from "@/lib/types"
 
 // Group Admins of this Group and the Site Admin only; the API answers 403 to anyone else.
 export default async function GroupReportsPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) redirect("/api/auth/signin")
-
   const { id } = await params
+  await requireSession(`/groups/${id}/reports`)
   const [group, reports] = await Promise.all([
     serverApi<Group>(`/groups/${id}`),
     serverApi<Report[]>(`/admin/groups/${id}/reports`),

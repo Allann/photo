@@ -17,9 +17,16 @@ public sealed class WorkVersion
     public VersionNote? Note { get; private set; }
     public UtcTimestamp CreatedAt { get; private set; } = null!;
 
+    /// <summary>
+    /// The key Talovyn Desktop sends when it Shares a file as this Version, so a retried upload returns the
+    /// Work instead of adding a second Version. Unique within the Work; null for Versions added on the web.
+    /// </summary>
+    public Guid? ShareKey { get; private set; }
+
     private WorkVersion() { }
 
-    internal WorkVersion(WorkId workId, int number, IngestResult ingest, VersionNote? note, UtcTimestamp createdAt)
+    internal WorkVersion(WorkId workId, int number, IngestResult ingest, VersionNote? note, UtcTimestamp createdAt,
+        Guid? shareKey = null)
     {
         Id = new VersionId(Guid.NewGuid());
         WorkId = workId;
@@ -29,5 +36,6 @@ public sealed class WorkVersion
         Exif = ingest.Exif;
         Note = note;
         CreatedAt = createdAt;
+        ShareKey = shareKey;
     }
 }

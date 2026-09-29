@@ -60,8 +60,8 @@ for (const host of hosts) {
     test("opening a protected page signs in and returns there", async ({ page, request }) => {
       const member = await newMember(request)
 
+      // Straight to Keycloak: no intermediate "Sign in with Keycloak" page.
       await page.goto(`${host}/studio`)
-      await page.getByRole("button", { name: /keycloak/i }).click()
       await keycloakLogin(page, member)
 
       await expect(page).toHaveURL(`${host}/studio`)
@@ -69,10 +69,37 @@ for (const host of hosts) {
       await expectSignedInHeader(page)
     })
 
-    test("the signed-in header persists on public pages", async ({ page, request }) => {
+    test("the logo and Explore lead home; Feed leads to the dashboard", async ({ page, request }) => {
       const member = await newMember(request)
       await page.goto(`${host}/studio`)
-      await page.getByRole("button", { name: /keycloak/i }).click()
+      await keycloakLogin(page, member)
+      await expect(page).toHaveURL(`${host}/studio`)
+      const banner = page.getByRole("banner")
+
+      await banner.getByRole("link", { name: "TALOVYN" }).click()
+      await expect(page).toHaveURL(`${host}/`)
+      await banner.getByRole("link", { name: "Feed" }).click()
+      await expect(page).toHaveURL(`${host}/dashboard`)
+      await banner.getByRole("link", { name: "Explore" }).click()
+      await expect(page).toHaveURL(`${host}/`)
+      await expectSignedInHeader(page)
+    })
+
+    test("My Gallery opens the signed-in Member's own gallery", async ({ page, request }) => {
+      const member = await newMember(request)
+      await page.goto(`${host}/studio`)
+      await keycloakLogin(page, member)
+      await expect(page).toHaveURL(`${host}/studio`)
+
+      await page.getByRole("banner").getByRole("link", { name: "My Gallery" }).click()
+
+      await expect(page.getByRole("heading", { name: `${member.alias}’s Gallery` })).toBeVisible()
+    })
+
+    test("the signed-in header persists on public pages", async ({ page, request }) => {
+      const member = await newMember(request)
+      // Straight to Keycloak: no intermediate "Sign in with Keycloak" page.
+      await page.goto(`${host}/studio`)
       await keycloakLogin(page, member)
       await expect(page).toHaveURL(`${host}/studio`)
 

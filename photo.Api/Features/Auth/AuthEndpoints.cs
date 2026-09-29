@@ -22,6 +22,7 @@ public static class AuthEndpoints
     private static async Task<IResult> Register(
         RegisterRequest request,
         IKeycloakAdminService keycloak,
+        IKeycloakTokenService tokens,
         PhotoDbContext db,
         CancellationToken ct)
     {
@@ -44,7 +45,9 @@ public static class AuthEndpoints
         }
         catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Conflict)
         {
-            return Results.Conflict("Email is already registered.");
+            if (await OrphanedLoginAsync(request, keycloak, tokens, db, ct) is not { } orphan)
+                return Results.Conflict("Email is already registered.");
+            memberId = orphan;
         }
 
         var user = AppUser.Register(
@@ -57,6 +60,18 @@ public static class AuthEndpoints
         await db.SaveChangesAsync(ct);
 
         return Results.Created($"/members/{user.Id.Id}", ToResponse(user));
+    }
+
+    /// <summary>
+    /// A Keycloak login with this email that no Member profile uses (its registration failed half way, or the
+    /// database was reset), proven to be the caller's by signing in with the password given; otherwise null.
+    /// </summary>
+    private static async Task<MemberId?> OrphanedLoginAsync(
+        RegisterRequest request, IKeycloakAdminService keycloak, IKeycloakTokenService tokens, PhotoDbContext db, CancellationToken ct)
+    {
+        if (await keycloak.FindUserByEmailAsync(request.Email, ct) is not { } existing) return null;
+        if (await db.Users.AnyAsync(u => u.Id == existing, ct)) return null;
+        return await tokens.GetAccessTokenAsync(request.Email, request.Password, ct) is null ? null : existing;
     }
 
     private static async Task<IResult> Login(

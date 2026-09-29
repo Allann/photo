@@ -4,6 +4,8 @@ import "next-auth/jwt"
 declare module "next-auth" {
   interface Session {
     accessToken?: string
+    /** Set when the Keycloak session could not be refreshed: treat the Member as signed out. */
+    error?: "RefreshTokenError"
   }
 }
 
@@ -12,5 +14,8 @@ declare module "next-auth/jwt" {
     accessToken?: string
     refreshToken?: string
     expiresAt?: number
+    /** The Keycloak subject, which is the Member id everywhere in Community. */
+    memberId?: string
+    error?: "RefreshTokenError"
   }
 }

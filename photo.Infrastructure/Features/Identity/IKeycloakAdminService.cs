@@ -8,4 +8,16 @@ public interface IKeycloakAdminService
 
     /// <summary>Deletes the Keycloak user, ending their sessions. A user already gone is not an error.</summary>
     Task DeleteUserAsync(MemberId id, CancellationToken ct = default);
+
+    /// <summary>The Keycloak user with exactly this email, or null.</summary>
+    Task<MemberId?> FindUserByEmailAsync(string email, CancellationToken ct = default);
+
+    /// <summary>Grants a realm role (Member, GroupAdmin, SiteAdmin). Granting a role the user already has is not an error.</summary>
+    Task AssignRealmRoleAsync(MemberId id, string roleName, CancellationToken ct = default);
+
+    /// <summary>
+    /// Creates the Talovyn Desktop public client when the realm lacks it. A realm import only applies to an empty
+    /// Keycloak volume, so development realms created before the client existed get it this way.
+    /// </summary>
+    Task EnsureDesktopClientAsync(CancellationToken ct = default);
 }

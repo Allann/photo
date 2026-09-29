@@ -31,6 +31,63 @@ public sealed class KeycloakAdminService(
         if (response.StatusCode != System.Net.HttpStatusCode.NotFound) response.EnsureSuccessStatusCode();
     }
 
+    public async Task<MemberId?> FindUserByEmailAsync(string email, CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/users?email={Uri.EscapeDataString(email)}&exact=true");
+        request.Headers.Authorization = new("Bearer", token);
+
+        var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        var users = await response.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
+        return users.Length == 0 ? null : new MemberId(Guid.Parse(users[0].GetProperty("id").GetString()!));
+    }
+
+    public async Task AssignRealmRoleAsync(MemberId id, string roleName, CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        await AssignRealmRoleAsync(token, id.Id, roleName, ct);
+    }
+
+    public const string DesktopClientId = "photo-desktop";
+
+    /// <summary>Keep in sync with the photo-desktop client in photo.AppHost/Realms/photo-realm.json.</summary>
+    private static object DesktopClient => new
+    {
+        clientId = DesktopClientId,
+        name = "Talovyn Desktop",
+        enabled = true,
+        protocol = "openid-connect",
+        publicClient = true,
+        standardFlowEnabled = true,
+        implicitFlowEnabled = false,
+        directAccessGrantsEnabled = false,
+        redirectUris = new[] { "http://127.0.0.1/*" },
+        attributes = new Dictionary<string, string>
+        {
+            ["pkce.code.challenge.method"] = "S256",
+            ["post.logout.redirect.uris"] = "http://127.0.0.1/*",
+        },
+    };
+
+    public async Task EnsureDesktopClientAsync(CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        using var find = new HttpRequestMessage(HttpMethod.Get,
+            $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/clients?clientId={DesktopClientId}");
+        find.Headers.Authorization = new("Bearer", token);
+        var found = await http.SendAsync(find, ct);
+        found.EnsureSuccessStatusCode();
+        if ((await found.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? []).Length > 0) return;
+
+        using var create = new HttpRequestMessage(HttpMethod.Post, $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/clients");
+        create.Headers.Authorization = new("Bearer", token);
+        create.Content = JsonContent.Create(DesktopClient);
+        var created = await http.SendAsync(create, ct);
+        if (created.StatusCode != System.Net.HttpStatusCode.Conflict) created.EnsureSuccessStatusCode();
+    }
+
     private async Task<string> GetAdminTokenAsync(CancellationToken ct)
     {
         var response = await http.PostAsync(

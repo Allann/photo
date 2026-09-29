@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { requireSession } from "@/lib/require-session"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { ShareWorkForm } from "@/components/share-work-form"
@@ -10,10 +9,8 @@ export default async function SharePage({
 }: {
   searchParams: Promise<{ group?: string }>
 }) {
-  const session = await auth()
-  if (!session) redirect("/api/auth/signin")
-
   const { group } = await searchParams
+  await requireSession(group ? `/studio/share?group=${encodeURIComponent(group)}` : "/studio/share")
   const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
 
   return (

@@ -43,6 +43,9 @@ The connection is free for every Member. Local library management remains useful
 - [ ] Next.js community web frontend
 - [ ] Talovyn Desktop local library application (Avalonia)
 - [ ] Optional Desktop-to-Community connection for selective upload, critique requests, and sharing
+  - [x] Sign in to Community from Desktop (system browser, PKCE) and Share selected images as new Works
+  - [x] Remove from Community (deletes the hosted Version, never the local file)
+  - [ ] Share dialog (Versions, Exhibit, Post to Groups), status sync and Community Tags, Series
 - [ ] Image ingest and processing pipeline
 
 ## Tech Stack
@@ -82,6 +85,8 @@ photo/
 ├── photo.Library/               # Local-first catalog, media pipeline, and image classification
 ├── photo.Desktop/               # Avalonia desktop host for the personal photo library
 ├── photo.Tests/                # Integration tests (xUnit + Testcontainers)
+├── Photo.Library.Tests/        # Local catalog and media tests
+├── Photo.Desktop.Tests/        # Desktop tests (Community sign-in protocol)
 ├── docs/                       # ADRs, PRD, data model, competitor analysis
 └── CONTEXT-MAP.md              # Bounded context index — start here for terminology
 ```
@@ -120,6 +125,39 @@ dotnet run
 ```
 
 The Aspire dashboard will be available at the URL shown in the terminal output.
+
+### Sample data for local testing
+
+On an empty database the API seeds a small Community (development only; the AppHost sets `DevSeed__Enabled`):
+four Groups under a Landscape / Urban / Nature taxonomy, about a dozen Works with generated landscape images,
+Posts with Critiques and Appreciation, a Follow-up, a Series and an upcoming Event. Every seed Member signs in on
+the web (or Desktop) with the password `P@ssword1!`:
+
+| Email | Alias | Role |
+|---|---|---|
+| `wren@talovyn.test` | Wren | Site Admin, Paid Tier, Group Admin of Mountain Air |
+| `marlow@talovyn.test` | Marlow | Paid Tier, Group Admin of Coastal Light |
+| `juniper@talovyn.test` | Juniper | Free Tier |
+| `oskar@talovyn.test` | Oskar | Free Tier |
+| `priya@talovyn.test` | Priya | Free Tier |
+
+The seed runs once; to start over, delete the `postgres`, `storage` and `keycloak` data volumes (Keycloak also re-imports
+`photo.AppHost/Realms/photo-realm.json` only onto an empty volume).
+
+### Sharing from Talovyn Desktop
+
+In Talovyn Desktop open **Settings → Community → Sign in to Community**; the system browser opens the Keycloak
+sign-in page and returns to Desktop on a loopback address. The session's refresh token is kept in the Windows
+Credential Manager. Then select images and choose **Share to Community…** from the context menu. Desktop renders
+a JPG locally (from RAW, HEIC or an edited file; at most 2400 px, GPS removed, capture settings kept), uploads it
+with a share key so a retry never creates a second Work, and lists the file in the protected **Community**
+collection with its status (Queued → Uploading → Live, or Failed). Run through the AppHost, Desktop is pointed at
+the running API and Keycloak automatically.
+
+To unshare, select the files (for example in the **Community** collection) and choose **Remove from Community…**.
+Desktop shows what goes with them (Posts, Critiques), then deletes the hosted Version, or the Work if it was the
+only Version, and takes the file out of the collection. The file on disk, its tags and edits are not touched. A
+Share whose Work no longer exists in Community (after a database reset, say) is simply forgotten.
 
 ## Key Design Decisions
 

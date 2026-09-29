@@ -12,6 +12,10 @@ public sealed class ACollection
     public long Count { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>Null for a Member's own collection; <see cref="CommunityShares.CollectionKind"/> for the Community Collection.</summary>
+    public string? Kind { get; set; }
+    /// <summary>A system collection: no rename, delete, clear, or manual add/remove.</summary>
+    public bool IsProtected => Kind is not null;
 
     static ACollection FromRow(SqliteDataReader r) => new()
     {
@@ -21,12 +25,20 @@ public sealed class ACollection
         Count = r.L(3),
         CreatedAt = r.Time(4),
         UpdatedAt = r.Time(5),
+        Kind = r.SN(6),
     };
 
     static void EnsureExists(SqliteConnection conn, CollectionId id)
     {
         if (conn.QueryLongOpt("SELECT id FROM acollections WHERE id = ?1", id) is null)
             throw new PhotoLibraryException("Collection not found");
+    }
+
+    /// <summary>The Community Collection changes only through Community sharing.</summary>
+    static void EnsureEditable(SqliteConnection conn, CollectionId id)
+    {
+        if (conn.QueryRowOpt("SELECT kind FROM acollections WHERE id = ?1", r => r.SN(0), id) is not null)
+            throw new PhotoLibraryException("The Community collection is managed by Community sharing");
     }
 
     static void EnsureNameAvailable(SqliteConnection conn, string name, CollectionId? excludeId)
@@ -41,7 +53,7 @@ public sealed class ACollection
     {
         using var conn = Database.Open();
         return conn.Query("""
-            SELECT id, name, sort_order, 0 AS count, created_at, updated_at
+            SELECT id, name, sort_order, 0 AS count, created_at, updated_at, kind
             FROM acollections
             ORDER BY sort_order ASC, id ASC
             """, FromRow);
@@ -83,7 +95,7 @@ public sealed class ACollection
     {
         using var conn = Database.Open();
         return conn.QueryRow("""
-            SELECT c.id, c.name, c.sort_order, COUNT(a.id) AS count, c.created_at, c.updated_at
+            SELECT c.id, c.name, c.sort_order, COUNT(a.id) AS count, c.created_at, c.updated_at, c.kind
             FROM acollections c
             LEFT JOIN acollections_files cf ON cf.collection_id = c.id
             LEFT JOIN afiles a ON a.id = cf.file_id
@@ -100,6 +112,7 @@ public sealed class ACollection
         var trimmed = name.Trim();
         if (trimmed.Length == 0) throw new PhotoLibraryException("Collection name cannot be empty");
         using var conn = Database.Open();
+        EnsureEditable(conn, id);
         EnsureNameAvailable(conn, trimmed, id);
         int changed = conn.Exec("UPDATE acollections SET name = ?1, updated_at = ?2 WHERE id = ?3", trimmed, Time.Now(), id);
         return changed == 0 ? throw new PhotoLibraryException("Collection not found") : changed;
@@ -108,6 +121,7 @@ public sealed class ACollection
     public static int Delete(CollectionId id)
     {
         using var conn = Database.Open();
+        EnsureEditable(conn, id);
         int changed = conn.Exec("DELETE FROM acollections WHERE id = ?1", id);
         return changed == 0 ? throw new PhotoLibraryException("Collection not found") : changed;
     }
@@ -131,6 +145,7 @@ public sealed class ACollection
 
         using var conn = Database.Open();
         EnsureExists(conn, collectionId);
+        EnsureEditable(conn, collectionId);
 
         var existing = new HashSet<FileId>();
         foreach (var chunk in unique.Chunk(900))
@@ -168,6 +183,7 @@ public sealed class ACollection
         if (unique.Count == 0) return 0;
         using var conn = Database.Open();
         EnsureExists(conn, collectionId);
+        EnsureEditable(conn, collectionId);
         using var tx = conn.Tx();
         var now = Time.Now();
         int changed = 0;
@@ -182,6 +198,7 @@ public sealed class ACollection
     {
         using var conn = Database.Open();
         EnsureExists(conn, collectionId);
+        EnsureEditable(conn, collectionId);
         int changed = conn.Exec("DELETE FROM acollections_files WHERE collection_id = ?1", collectionId);
         conn.Exec("UPDATE acollections SET updated_at = ?1 WHERE id = ?2", Time.Now(), collectionId);
         return changed;

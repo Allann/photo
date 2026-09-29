@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { auth } from "@/lib/auth"
+import { requireSession } from "@/lib/require-session"
+import { signInPath } from "@/lib/sign-in"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { WorkCard } from "@/components/work-card"
@@ -13,11 +14,10 @@ import type { Group, LapseStatus, MemberProfile, Series, Work } from "@/lib/type
 
 // The Studio is private: only the signed-in owner's Works are ever listed here.
 export default async function StudioPage() {
-  const session = await auth()
-  if (!session) redirect("/api/auth/signin")
+  await requireSession("/studio")
 
   const works = await serverApi<Work[]>("/works/mine")
-  if (!works) redirect("/api/auth/signin")
+  if (!works) redirect(signInPath("/studio"))
   const groups = (await serverApi<Group[]>("/members/me/groups")) ?? []
   const me = await serverApi<MemberProfile>("/members/me")
   const series = (await serverApi<Series[]>("/members/me/series")) ?? []

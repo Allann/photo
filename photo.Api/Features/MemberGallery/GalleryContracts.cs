@@ -43,6 +43,19 @@ public sealed record GalleryResponse(
     int PageSize,
     IReadOnlyList<GalleryWorkResponse> Works);
 
+/// <summary>
+/// A recent Work from a Member Gallery for surfaces that introduce Talovyn's public community.
+/// A Community Gallery never exposes a Master image: guests receive only the Work's Thumbnail.
+/// </summary>
+public sealed record CommunityGalleryWorkResponse(
+    Guid MemberId,
+    string MemberAlias,
+    Guid WorkId,
+    string ThumbnailId,
+    DateTime ExhibitedAt);
+
+public sealed record CommunityGalleryResponse(IReadOnlyList<CommunityGalleryWorkResponse> Works);
+
 public sealed record GalleryOrderRequest(IReadOnlyList<Guid> WorkIds);
 
 public sealed record CreateSeriesRequest(string Name, string? Description);
