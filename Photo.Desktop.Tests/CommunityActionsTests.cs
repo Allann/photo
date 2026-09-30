@@ -8,14 +8,23 @@ public sealed class CommunityActionsTests
 {
     sealed class Prompts : ICommunityPrompts
     {
-        public bool SignIn = true, LargeBatch = true, Removal = true;
+        public bool SignIn = true, LargeBatch = true, Removal = true, Series = true;
+        /// <summary>The Shooting Context the Member types in the Share dialog; null cancels the dialog.</summary>
         public string? Context = "Dawn";
+        public SharePlan? ShownPlan;
         public RemovalCost? ShownCost;
         public readonly List<string> Said = [];
         public Task<bool> ConfirmSignInAsync() { Said.Add("asked to sign in"); return Task.FromResult(SignIn); }
         public Task<bool> ConfirmLargeBatchAsync(int count) => Task.FromResult(LargeBatch);
-        public Task<string?> AskShootingContextAsync() => Task.FromResult(Context);
+        public Task<bool> ChooseShareAsync(SharePlan plan)
+        {
+            ShownPlan = plan;
+            plan.ShootingContext = Context;
+            return Task.FromResult(Context is not null);
+        }
         public Task<bool> ConfirmRemovalAsync(RemovalCost cost) { ShownCost = cost; return Task.FromResult(Removal); }
+        public Task<bool> ConfirmSeriesAsync(string name, int images) => Task.FromResult(Series);
+        public Task PaidTierOnlyAsync() { Said.Add("paid tier only"); return Task.CompletedTask; }
         public void Info(string key) => Said.Add(key);
         public void Success(string key, int count) => Said.Add($"{key} {count}");
         public void Problem(string message) => Said.Add($"problem: {message}");
@@ -26,12 +35,21 @@ public sealed class CommunityActionsTests
         public int Queued = 2;
         public List<CommunityShare> Shared = [];
         public Exception? RemoveFails;
-        public (IReadOnlyCollection<FileId> Ids, string? Context)? Sent;
+        public IReadOnlyCollection<ShareRequest>? Sent;
+        public (string Name, IReadOnlyList<FileId> Ids)? SeriesSent;
         public IReadOnlyCollection<CommunityShare>? Removed;
-        public Task<int> ShareAsync(IReadOnlyCollection<FileId> fileIds, string? shootingContext)
+        public IReadOnlyDictionary<FileId, CommunityShare> Statuses { get; } = new Dictionary<FileId, CommunityShare>();
+        public string? LocalNameOf(Guid workId) => null;
+        public Task<ShareOptions> ShareOptionsAsync() => Task.FromResult(new ShareOptions([], [], null));
+        public Task<int> ShareAsync(IReadOnlyCollection<ShareRequest> requests)
         {
-            Sent = (fileIds, shootingContext);
+            Sent = requests;
             return Task.FromResult(Queued);
+        }
+        public Task<int> ShareSeriesAsync(string name, IReadOnlyList<FileId> orderedFileIds)
+        {
+            SeriesSent = (name, orderedFileIds);
+            return Task.FromResult(orderedFileIds.Count);
         }
         public IReadOnlyList<CommunityShare> RemovableShares(IEnumerable<FileId> fileIds) => Shared.Where(s => fileIds.Contains(s.FileId)).ToList();
         public Task<RemovalCost> RemovalCostAsync(IReadOnlyCollection<CommunityShare> shares) => Task.FromResult(new RemovalCost(shares.Count, 1, 2, 0));
@@ -48,6 +66,7 @@ public sealed class CommunityActionsTests
     readonly MemoryCredentials _store = new();
     Action<string> _browser = FakeBrowser.Approving();
     static readonly FileId[] Two = [new(1), new(2)];
+    static readonly (FileId Id, string Name)[] TwoImages = [(new(1), "a.jpg"), (new(2), "b.jpg")];
 
     CommunitySession NewSession() =>
         new(_store, new FakeCommunity().IssuesTokens().OnJson("/members/me", HttpStatusCode.OK, """{"alias":"A","tier":"Free"}"""),
@@ -58,7 +77,8 @@ public sealed class CommunityActionsTests
     void SignedIn() => _store.Secret = JsonSerializer.Serialize(new { Issuer = FakeCommunity.Endpoints.Issuer, RefreshToken = "rt" });
 
     static CommunityShare Share(long id) =>
-        new(new FileId(id), Guid.NewGuid(), ShareStatus.Live, null, Guid.NewGuid(), Guid.NewGuid(), null, 1, DateTimeOffset.UtcNow, null);
+        new(new FileId(id), Guid.NewGuid(), ShareStatus.Live, new ShareTarget.NewWork(null), false, [], Guid.NewGuid(), Guid.NewGuid(), null, 1,
+            DateTimeOffset.UtcNow, null, HostedState.Unknown);
 
     /// <summary>Signed in from a stored session, as at app start.</summary>
     async Task<CommunityActions> SignedInActions()
@@ -72,10 +92,10 @@ public sealed class CommunityActionsTests
     [Fact]
     public async Task Sharing_signs_in_first_then_queues_the_images_with_the_Shooting_Context()
     {
-        await Actions().ShareAsync(Two);
+        await Actions().ShareAsync(TwoImages);
 
-        Assert.Equal(Two, _queue.Sent!.Value.Ids);
-        Assert.Equal("Dawn", _queue.Sent.Value.Context);
+        Assert.Equal(Two, _queue.Sent!.Select(r => r.FileId));
+        Assert.All(_queue.Sent!, r => Assert.Equal(new ShareTarget.NewWork("Dawn"), r.Target));
         Assert.Equal(["asked to sign in", "community.share_queued_toast 2"], _prompts.Said);
     }
 
@@ -83,12 +103,12 @@ public sealed class CommunityActionsTests
     public async Task Declining_to_sign_in_or_a_failed_sign_in_shares_nothing()
     {
         _prompts.SignIn = false;
-        await Actions().ShareAsync(Two);
+        await Actions().ShareAsync(TwoImages);
         Assert.Null(_queue.Sent);
 
         _prompts.SignIn = true;
         _browser = FakeBrowser.Denying();
-        await Actions().ShareAsync(Two);
+        await Actions().ShareAsync(TwoImages);
         Assert.Null(_queue.Sent);
         Assert.Contains(_prompts.Said, s => s.StartsWith("problem: ") && s.Contains("Cancelled"));
     }
@@ -100,10 +120,10 @@ public sealed class CommunityActionsTests
 
         await actions.ShareAsync([]);
         _prompts.LargeBatch = false;
-        await actions.ShareAsync(Two);
+        await actions.ShareAsync(TwoImages);
         _prompts.LargeBatch = true;
         _prompts.Context = null;
-        await actions.ShareAsync(Two);
+        await actions.ShareAsync(TwoImages);
 
         Assert.Null(_queue.Sent);
         Assert.Equal(["community.share_images_only"], _prompts.Said);
@@ -114,9 +134,18 @@ public sealed class CommunityActionsTests
     {
         _queue.Queued = 0;
 
-        await (await SignedInActions()).ShareAsync(Two);
+        await (await SignedInActions()).ShareAsync(TwoImages);
 
         Assert.Equal(["community.share_nothing_new"], _prompts.Said);
+    }
+
+    [Fact]
+    public async Task A_Series_is_a_Paid_Tier_feature()
+    {
+        await (await SignedInActions()).ShareSeriesAsync("Edges of the Day", Two);
+
+        Assert.Null(_queue.SeriesSent);
+        Assert.Equal(["paid tier only"], _prompts.Said);
     }
 
     [Fact]

@@ -10,7 +10,7 @@ public sealed class ShareRemovalTests
     {
         public readonly List<long> Removed = [];
         public CommunityShare? TakeNext() => null;
-        public void MarkLive(FileId fileId, Guid workId, Guid versionId) { }
+        public void MarkLive(FileId fileId, Guid workId, Guid versionId, string? problem) { }
         public void MarkFailed(FileId fileId, string error, bool retry) { }
         public void Remove(FileId fileId) => Removed.Add(fileId.Value);
     }
@@ -26,7 +26,8 @@ public sealed class ShareRemovalTests
     }
 
     static CommunityShare Share(long id, ShareStatus status = ShareStatus.Live, bool hosted = true) =>
-        new(new FileId(id), Guid.NewGuid(), status, null, hosted ? Guid.NewGuid() : null, hosted ? Guid.NewGuid() : null, null, 1, DateTimeOffset.UtcNow, null);
+        new(new FileId(id), Guid.NewGuid(), status, new ShareTarget.NewWork(null), false, [], hosted ? Guid.NewGuid() : null,
+            hosted ? Guid.NewGuid() : null, null, 1, DateTimeOffset.UtcNow, null, HostedState.Unknown);
 
     static string VersionPath(CommunityShare s) => $"/works/{s.WorkId}/versions/{s.VersionId}";
 

@@ -22,7 +22,7 @@ public sealed class ShareUploaderTests
         var (work, version) = (Guid.NewGuid(), Guid.NewGuid());
         _community.OnJson("/works", HttpStatusCode.Created, WorkJson(work, version));
 
-        var result = await Uploader().UploadAsync([1, 2, 3], "dawn.jpg", Key, "Morning fog", CancellationToken.None);
+        var result = await Uploader().UploadAsync([1, 2, 3], "dawn.jpg", Key, new ShareTarget.NewWork("Morning fog"), CancellationToken.None);
 
         Assert.Equal(new UploadResult.Live(work, version), result);
         var (request, body) = _community.Requests.Last();
@@ -36,7 +36,7 @@ public sealed class ShareUploaderTests
     {
         _community.OnJson("/works", HttpStatusCode.OK, WorkJson(Guid.NewGuid(), Guid.NewGuid()));
 
-        await Uploader().UploadAsync([1], "a.jpg", Key, null, CancellationToken.None);
+        await Uploader().UploadAsync([1], "a.jpg", Key, new ShareTarget.NewWork(null), CancellationToken.None);
 
         Assert.DoesNotContain("shootingContext", _community.Requests.Last().Body);
     }
@@ -46,7 +46,7 @@ public sealed class ShareUploaderTests
     {
         _community.OnJson("/works", HttpStatusCode.BadRequest, "\"Only JPG images are accepted.\"");
 
-        var result = await Uploader().UploadAsync([1], "a.jpg", Key, null, CancellationToken.None);
+        var result = await Uploader().UploadAsync([1], "a.jpg", Key, new ShareTarget.NewWork(null), CancellationToken.None);
 
         Assert.Equal(new UploadResult.Failed("Only JPG images are accepted.", Retry: false), result);
     }
@@ -56,7 +56,7 @@ public sealed class ShareUploaderTests
     {
         _community.On("/works", (_, _) => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
-        var result = await Uploader().UploadAsync([1], "a.jpg", Key, null, CancellationToken.None);
+        var result = await Uploader().UploadAsync([1], "a.jpg", Key, new ShareTarget.NewWork(null), CancellationToken.None);
 
         Assert.Equal(new UploadResult.Failed("Community answered 503.", Retry: true), result);
     }
@@ -65,12 +65,12 @@ public sealed class ShareUploaderTests
     public async Task Offline_or_signed_out_the_upload_waits_for_a_retry()
     {
         _community.On("/works", (_, _) => throw new HttpRequestException("offline"));
-        var offline = await Uploader().UploadAsync([1], "a.jpg", Key, null, CancellationToken.None);
+        var offline = await Uploader().UploadAsync([1], "a.jpg", Key, new ShareTarget.NewWork(null), CancellationToken.None);
         Assert.IsType<UploadResult.Failed>(offline);
         Assert.True(((UploadResult.Failed)offline).Retry);
 
         _store.Secret = null;
-        var signedOut = await Uploader().UploadAsync([1], "a.jpg", Key, null, CancellationToken.None);
+        var signedOut = await Uploader().UploadAsync([1], "a.jpg", Key, new ShareTarget.NewWork(null), CancellationToken.None);
         Assert.Equal(new UploadResult.Failed("Sign in to Community first.", Retry: true), signedOut);
     }
 
@@ -93,7 +93,8 @@ public sealed class ShareWorkerTests
         public readonly List<string> Log = [];
         public bool Broken;
         public CommunityShare? TakeNext() => Broken ? throw new InvalidOperationException("no library") : Waiting.TryDequeue(out var s) ? s : null;
-        public void MarkLive(FileId fileId, Guid workId, Guid versionId) => Log.Add($"live {fileId.Value} {workId}");
+        public void MarkLive(FileId fileId, Guid workId, Guid versionId, string? problem) =>
+            Log.Add(problem is null ? $"live {fileId.Value} {workId}" : $"live {fileId.Value} {workId}: {problem}");
         public void Remove(FileId fileId) => Log.Add($"removed {fileId.Value}");
         public void MarkFailed(FileId fileId, string error, bool retry)
         {
@@ -103,7 +104,8 @@ public sealed class ShareWorkerTests
     }
 
     static CommunityShare Share(long id, int attempts = 1) =>
-        new(new FileId(id), Guid.NewGuid(), ShareStatus.Uploading, "ctx", null, null, null, attempts, DateTimeOffset.UtcNow, null);
+        new(new FileId(id), Guid.NewGuid(), ShareStatus.Uploading, new ShareTarget.NewWork("ctx"), false, [], null, null, null, attempts,
+            DateTimeOffset.UtcNow, null, HostedState.Unknown);
 
     readonly Records _records = new();
     readonly FakeCommunity _community = new FakeCommunity().IssuesTokens();
@@ -116,7 +118,7 @@ public sealed class ShareWorkerTests
         var store = new MemoryCredentials { Secret = JsonSerializer.Serialize(new { Issuer = FakeCommunity.Endpoints.Issuer, RefreshToken = "rt" }) };
         var session = new CommunitySession(store, _community, () => FakeCommunity.Endpoints, run => run());
         return new ShareWorker(_records, render ?? (_ => Task.FromResult(new RenderedShare([1, 2], "a.jpg", null))),
-            new ShareUploader(session), () => _signedIn, () => _changes++);
+            new ShareUploader(session), new CommunityClient(session), () => _signedIn, () => _changes++);
     }
 
     void CommunityAccepts() =>
