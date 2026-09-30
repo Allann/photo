@@ -1,4 +1,5 @@
 "use client"
+import Link from "next/link"
 import type { Group } from "@/lib/types"
 
 export interface PostChoice {
@@ -22,7 +23,11 @@ export function PostToGroupFields({ groups, value, onChange, optional = false }:
   const postable = groups.filter(g => g.status === "Active")
 
   if (postable.length === 0) {
-    return <p className="text-xs text-zinc-500">Join a Group to Post your Works.</p>
+    return (
+      <p className="text-xs text-zinc-500">
+        Join a Group to Post your Works. <Link href="/" className="text-amber-500 hover:text-amber-400">Find a Group →</Link>
+      </p>
+    )
   }
 
   return (

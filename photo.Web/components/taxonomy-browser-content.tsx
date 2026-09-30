@@ -1,6 +1,7 @@
 "use client"
 import Link from "next/link"
 import { useState } from "react"
+import { useSession } from "next-auth/react"
 import { useTaxonomyTree, useGroups } from "@/lib/api/taxonomy"
 import { TaxonomyTree } from "@/components/taxonomy-tree"
 import { GroupCard } from "@/components/group-card"
@@ -10,7 +11,9 @@ import type { TaxonomyNode } from "@/lib/types"
 export function TaxonomyBrowserContent() {
   const [activeNode, setActiveNode] = useState<TaxonomyNode | null>(null)
   const { data: tree = [], isLoading } = useTaxonomyTree()
-  const { data: groups = [], isLoading: groupsLoading } = useGroups(activeNode?.id ?? "")
+  const { data: session } = useSession()
+  const accessToken = session?.error ? undefined : session?.accessToken
+  const { data: groups = [], isLoading: groupsLoading } = useGroups(activeNode?.id ?? "", accessToken)
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -51,7 +54,7 @@ export function TaxonomyBrowserContent() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {groups.map(group => (
-                <GroupCard key={group.id} group={group} />
+                <GroupCard key={group.id} group={group} accessToken={accessToken} />
               ))}
             </div>
           )}

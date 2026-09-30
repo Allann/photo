@@ -12,7 +12,11 @@ export function useGroup(groupId: string, accessToken?: string) {
 
 export function useMembership(groupId: string, accessToken: string) {
   const queryClient = useQueryClient()
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["group", groupId] })
+  const invalidate = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
+    // Group cards in the taxonomy browser show Join / Joined.
+    queryClient.invalidateQueries({ queryKey: ["groups"] }),
+  ])
 
   const join = useMutation({
     mutationFn: () => apiPost<void>(`/groups/${groupId}/memberships`, {}, accessToken),

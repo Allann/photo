@@ -17,10 +17,11 @@ export function useTaxonomyNode(slug: string) {
   })
 }
 
-export function useGroups(taxonomyNodeId: string) {
+/** With an access token each Group carries `isMember` for the signed-in Member. */
+export function useGroups(taxonomyNodeId: string, accessToken?: string) {
   return useQuery({
-    queryKey: ["groups", taxonomyNodeId],
-    queryFn: () => apiGet<Group[]>(`/groups?taxonomyNodeId=${taxonomyNodeId}`),
+    queryKey: ["groups", taxonomyNodeId, !!accessToken],
+    queryFn: () => apiGet<Group[]>(`/groups?taxonomyNodeId=${taxonomyNodeId}`, accessToken),
     enabled: !!taxonomyNodeId,
   })
 }
