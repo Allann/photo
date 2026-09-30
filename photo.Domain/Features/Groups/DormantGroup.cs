@@ -15,6 +15,8 @@ public class DormantGroup : Group
         DormantSince = dormantSince;
     }
 
+    public void Rename(GroupName name) => SetName(name);
+
     public ActiveGroup Reactivate() =>
         new ActiveGroup(Id, Name, MemberThreshold, CreatedBy, CreatedAt);
 

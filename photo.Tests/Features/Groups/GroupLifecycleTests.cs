@@ -124,6 +124,30 @@ public class GroupLifecycleTests(PhotoApiFactory factory)
     }
 
     [Fact]
+    public async Task SiteAdmin_RenamesActiveAndDormantGroups_ButNotArchivedOnes()
+    {
+        var siteAdmin = await SiteAdminAsync();
+        var active = await GroupAsync(threshold: 1);
+        var dormant = await DormantGroupAsync();
+
+        var renamedActive = await siteAdmin.PatchAsJsonAsync($"/admin/groups/{active.Id}", new RenameGroupRequest("Harbour Lights"));
+        var renamedDormant = await siteAdmin.PatchAsJsonAsync($"/admin/groups/{dormant.Id}", new RenameGroupRequest("Quiet Coast"));
+
+        Assert.Equal(HttpStatusCode.OK, renamedActive.StatusCode);
+        Assert.Equal("Harbour Lights", (await renamedActive.Content.ReadFromJsonAsync<GroupResponse>())!.Name);
+        Assert.Equal("Quiet Coast", (await AdminViewAsync(dormant.Id)).Name);
+        Assert.Equal("Dormant", (await AdminViewAsync(dormant.Id)).Status);
+
+        await siteAdmin.PostAsync($"/admin/groups/{dormant.Id}/archive", null);
+        var archived = await siteAdmin.PatchAsJsonAsync($"/admin/groups/{dormant.Id}", new RenameGroupRequest("Too Late"));
+        var archivedLink = await siteAdmin.PostAsJsonAsync($"/admin/groups/{dormant.Id}/taxonomy",
+            new LinkTaxonomyNodeRequest((await siteAdmin.CreateNodeAsync()).Id));
+        Assert.Equal(HttpStatusCode.Conflict, archived.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, archivedLink.StatusCode);
+        Assert.Equal("Quiet Coast", (await AdminViewAsync(dormant.Id)).Name);
+    }
+
+    [Fact]
     public async Task OnlyDormantGroups_CanBeArchived()
     {
         var active = await GroupAsync(threshold: 1);

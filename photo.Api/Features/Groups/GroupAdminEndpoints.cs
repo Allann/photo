@@ -22,7 +22,8 @@ public sealed record AdminGroupResponse(
     DateOnly? BelowThresholdSince,
     DateOnly? DormantSince,
     IReadOnlyList<GroupAdminResponse> Admins,
-    bool HasGroupAdmin);
+    bool HasGroupAdmin,
+    IReadOnlyList<Guid> TaxonomyNodeIds);
 
 /// <summary>A former Group Admin who has renewed the Paid Tier: the Site Admin may re-appoint them in one step.</summary>
 public sealed record GroupAdminRenewalResponse(Guid GroupId, string GroupName, Guid MemberId, string Alias, DateTime LapsedAt);
@@ -43,7 +44,7 @@ public static class GroupAdminEndpoints
     /// <summary>Every Group with its Group Admins; <c>?withoutGroupAdmin=true</c> lists only unmoderated Groups.</summary>
     private static async Task<IResult> List(bool? withoutGroupAdmin, PhotoDbContext db, CancellationToken ct)
     {
-        var groups = await db.Groups.ToListAsync(ct);
+        var groups = await db.Groups.Include(g => g.TaxonomyLinks).ToListAsync(ct);
         var memberCounts = await db.GroupMemberships.GroupBy(m => m.GroupId)
             .Select(g => new { GroupId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.GroupId, x => x.Count, ct);
@@ -65,7 +66,8 @@ public static class GroupAdminEndpoints
                     (g as ActiveGroup)?.BelowThresholdSince,
                     g switch { DormantGroup d => d.DormantSince, ArchivedGroup a => a.DormantSince, _ => null },
                     theirs,
-                    theirs.Count > 0);
+                    theirs.Count > 0,
+                    g.TaxonomyLinks.Select(l => l.TaxonomyNodeId.Id).ToList());
             })
             .Where(g => withoutGroupAdmin != true || !g.HasGroupAdmin)
             .OrderBy(g => g.HasGroupAdmin)

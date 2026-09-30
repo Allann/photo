@@ -14,6 +14,10 @@ public static class GroupEndpoints
     {
         app.MapPost("/admin/groups", Create)
             .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
+        app.MapPatch("/admin/groups/{id:guid}", Rename)
+            .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
+        app.MapPost("/admin/groups/{id:guid}/taxonomy", LinkNode)
+            .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
 
         var groups = app.MapGroup("/groups");
         groups.MapGet("/", Browse);
@@ -60,6 +64,50 @@ public static class GroupEndpoints
 
         var response = (await ProjectAsync(db, db.Groups.Where(g => g.Id == group.Id), memberId, ct)).Single();
         return Results.Created($"/groups/{group.Id.Id}", response);
+    }
+
+    private static async Task<IResult> Rename(Guid id, RenameGroupRequest request, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        GroupName name;
+        try { name = new GroupName(request.Name); }
+        catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
+
+        var groupId = new GroupId(id);
+        var group = await db.Groups.FirstOrDefaultAsync(g => g.Id == groupId, ct);
+        switch (group)
+        {
+            case null: return Results.NotFound();
+            case ActiveGroup active: active.Rename(name); break;
+            case DormantGroup dormant: dormant.Rename(name); break;
+            default: return Results.Conflict("An Archived Group is read-only.");
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.Ok((await ProjectAsync(db, db.Groups.Where(g => g.Id == groupId), context.GetMemberId(), ct)).Single());
+    }
+
+    /// <summary>
+    /// Links one more taxonomy node, so the Group's Posts also roll up through it. Links are never removed
+    /// (data-model.md): unlinking would pull past Posts out of that node's feed.
+    /// </summary>
+    private static async Task<IResult> LinkNode(Guid id, LinkTaxonomyNodeRequest request, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+
+        var groupId = new GroupId(id);
+        var group = await db.Groups.FirstOrDefaultAsync(g => g.Id == groupId, ct);
+        if (group is null) return Results.NotFound();
+        if (group is ArchivedGroup) return Results.Conflict("An Archived Group is read-only.");
+
+        var nodeId = new TaxonomyNodeId(request.TaxonomyNodeId);
+        if (!await db.TaxonomyNodes.AnyAsync(n => n.Id == nodeId, ct)) return Results.BadRequest("Unknown taxonomy node.");
+        if (await db.GroupTaxonomies.AnyAsync(l => l.GroupId == groupId && l.TaxonomyNodeId == nodeId, ct))
+            return Results.Conflict("The Group is already linked to that node.");
+
+        db.GroupTaxonomies.Add(GroupTaxonomy.Create(groupId, nodeId, memberId, new UtcTimestamp(DateTime.UtcNow)));
+        await db.SaveChangesAsync(ct);
+        return Results.Ok((await ProjectAsync(db, db.Groups.Where(g => g.Id == groupId), memberId, ct)).Single());
     }
 
     /// <summary>Active Groups only by default; optionally those linked to one taxonomy node.</summary>

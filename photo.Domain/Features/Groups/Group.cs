@@ -24,4 +24,7 @@ public abstract class Group
         CreatedBy = createdBy;
         CreatedAt = createdAt;
     }
+
+    /// <summary>Only the states that can still change expose a rename; an Archived Group is read-only.</summary>
+    protected void SetName(GroupName name) => Name = name;
 }

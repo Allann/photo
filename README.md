@@ -141,6 +141,9 @@ the web (or Desktop) with the password `P@ssword1!`:
 | `oskar@talovyn.test` | Oskar | Free Tier |
 | `priya@talovyn.test` | Priya | Free Tier |
 
+Signed in as a Site Admin (Wren), the header shows **Site Admin** (`/admin`): add taxonomy nodes, create, rename,
+link and archive Groups, appoint and dismiss Group Admins, and review reparent proposals.
+
 The seed runs once; to start over, delete the `postgres`, `storage` and `keycloak` data volumes (Keycloak also re-imports
 `photo.AppHost/Realms/photo-realm.json` only onto an empty volume).
 

@@ -48,6 +48,48 @@ public class GroupEndpointTests(PhotoApiFactory factory)
     }
 
     [Fact]
+    public async Task SiteAdmin_LinksAGroupToAnotherNode_OnceOnly()
+    {
+        var admin = (await factory.SiteAdminAsync()).Client(factory);
+        var group = await admin.CreateGroupAsync();
+        var node = await admin.CreateNodeAsync();
+
+        var linked = await admin.PostAsJsonAsync($"/admin/groups/{group.Id}/taxonomy", new LinkTaxonomyNodeRequest(node.Id));
+        var again = await admin.PostAsJsonAsync($"/admin/groups/{group.Id}/taxonomy", new LinkTaxonomyNodeRequest(node.Id));
+        var unknown = await admin.PostAsJsonAsync($"/admin/groups/{group.Id}/taxonomy", new LinkTaxonomyNodeRequest(Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.OK, linked.StatusCode);
+        Assert.Contains(node.Id, (await linked.Content.ReadFromJsonAsync<GroupResponse>())!.TaxonomyNodeIds);
+        Assert.Contains((await admin.GetFromJsonAsync<List<GroupResponse>>($"/groups?taxonomyNodeId={node.Id}"))!, g => g.Id == group.Id);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rename_RejectsAnInvalidName_AndUnknownGroups()
+    {
+        var admin = (await factory.SiteAdminAsync()).Client(factory);
+        var group = await admin.CreateGroupAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PatchAsJsonAsync($"/admin/groups/{group.Id}", new RenameGroupRequest(" "))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await admin.PatchAsJsonAsync($"/admin/groups/{Guid.NewGuid()}", new RenameGroupRequest("Anything"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Member_CannotRenameOrLinkGroups()
+    {
+        var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();
+        var member = (await factory.MemberAsync()).Client(factory);
+
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await member.PatchAsJsonAsync($"/admin/groups/{group.Id}", new RenameGroupRequest("Mine now"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await member.PostAsJsonAsync($"/admin/groups/{group.Id}/taxonomy", new LinkTaxonomyNodeRequest(Guid.NewGuid()))).StatusCode);
+    }
+
+    [Fact]
     public async Task Member_JoinsAndLeaves_MemberCountAndListFollow()
     {
         var group = await (await factory.SiteAdminAsync()).Client(factory).CreateGroupAsync();

@@ -16,6 +16,8 @@ public class ActiveGroup : Group
     /// <summary>The first day of the current run below the member threshold; null while at or above it.</summary>
     public DateOnly? BelowThresholdSince { get; private set; }
 
+    public void Rename(GroupName name) => SetName(name);
+
     public DormantGroup MarkDormant(DateOnly dormantSince) =>
         new DormantGroup(Id, Name, MemberThreshold, CreatedBy, CreatedAt, dormantSince);
 

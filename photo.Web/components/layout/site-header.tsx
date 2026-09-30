@@ -26,7 +26,7 @@ export function SiteHeader() {
         {signedIn ? (
           <>
             <nav className="flex items-center gap-4 sm:gap-6 overflow-x-auto">
-              {memberNavLinks(session?.user?.id).map(l => (
+              {memberNavLinks(session?.user?.id, session?.isSiteAdmin).map(l => (
                 <Link key={l.href} href={l.href} className={link}>{l.label}</Link>
               ))}
             </nav>

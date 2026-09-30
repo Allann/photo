@@ -300,3 +300,35 @@ export interface DataExportStatus {
   readyAt: string | null
   downloadUrl: string | null
 }
+
+/** A Group as the Site Admin oversees it. */
+export interface AdminGroup {
+  id: string
+  name: string
+  status: Group["status"]
+  memberCount: number
+  memberThreshold: number
+  belowThresholdSince: string | null
+  dormantSince: string | null
+  admins: { memberId: string; alias: string; appointedAt: string }[]
+  hasGroupAdmin: boolean
+  taxonomyNodeIds: string[]
+}
+
+export interface GroupMember {
+  id: string
+  alias: string
+  joinedAt: string
+}
+
+/** A Group Admin's request to move a taxonomy node under a different parent. */
+export interface ReparentProposal {
+  id: string
+  nodeId: string
+  currentParentId: string | null
+  proposedParentId: string
+  reason: string | null
+  proposedBy: string
+  proposedAt: string
+  status: string
+}

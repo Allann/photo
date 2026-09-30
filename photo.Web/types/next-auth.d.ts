@@ -6,6 +6,8 @@ declare module "next-auth" {
     accessToken?: string
     /** Set when the Keycloak session could not be refreshed: treat the Member as signed out. */
     error?: "RefreshTokenError"
+    /** The Member holds the SiteAdmin realm role. */
+    isSiteAdmin?: boolean
   }
 }
 

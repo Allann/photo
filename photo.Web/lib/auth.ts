@@ -2,6 +2,7 @@ import NextAuth from "next-auth"
 import Keycloak from "next-auth/providers/keycloak"
 import { endKeycloakSession } from "@/lib/keycloak-logout"
 import { refreshAccessToken } from "@/lib/keycloak-refresh"
+import { realmRoles } from "@/lib/roles"
 
 /** Refresh this long before Keycloak's access token (5 minutes by default) actually expires. */
 const EXPIRY_MARGIN_SECONDS = 30
@@ -44,6 +45,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       session.accessToken = token.error ? undefined : token.accessToken
       session.error = token.error
+      // Shows the Site Admin console; the API enforces the role on every /admin call.
+      session.isSiteAdmin = !token.error && realmRoles(token.accessToken).includes("SiteAdmin")
       // Pages link to /gallery/{id} and recognise the Member's own Posts and Critiques with it.
       if (token.memberId) {
         session.user.id = token.memberId

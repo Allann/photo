@@ -13,7 +13,7 @@ export async function AuthHeader() {
           TALOVYN
         </Link>
         <nav className="flex items-center gap-4 sm:gap-6 overflow-x-auto">
-          {memberNavLinks(session?.user?.id).map(l => (
+          {memberNavLinks(session?.user?.id, session?.isSiteAdmin).map(l => (
             <Link key={l.href} href={l.href} className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
               {l.label}
             </Link>

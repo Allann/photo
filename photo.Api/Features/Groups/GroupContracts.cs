@@ -2,6 +2,10 @@ namespace photo.Api.Features.Groups;
 
 public sealed record CreateGroupRequest(string Name, IReadOnlyList<Guid> TaxonomyNodeIds, int? MemberThreshold);
 
+public sealed record RenameGroupRequest(string Name);
+
+public sealed record LinkTaxonomyNodeRequest(Guid TaxonomyNodeId);
+
 /// <summary>
 /// <see cref="CanModerate"/> is true, on a single Group's response, when the caller is its Group Admin or the Site Admin.
 /// </summary>
