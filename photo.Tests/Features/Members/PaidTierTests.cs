@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using photo.Api.Features.Auth;
+using photo.Api.Features.Members;
 using photo.Tests.Fixtures;
 using Xunit;
 
@@ -51,6 +52,56 @@ public class PaidTierTests(PhotoApiFactory factory)
         Assert.Equal("Free", me!.Tier);
         Assert.NotNull(me.PaidTierEndedAt);
         Assert.True(me.PaidTierEndedAt > before);
+    }
+
+    [Fact]
+    public async Task FreeMember_RequestsPaidTier_SiteAdminFindsAndGrantsIt_ClosingTheRequest()
+    {
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var member = await factory.MemberAsync();
+        var client = member.Client(factory);
+
+        var first = await client.PostAsync("/members/me/paid-tier-request", null);
+        var again = await client.PostAsync("/members/me/paid-tier-request", null);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var requestedAt = (await first.Content.ReadFromJsonAsync<MemberProfileResponse>())!.PaidTierRequestedAt;
+        Assert.NotNull(requestedAt);
+        // Asking again keeps the first request's time (Postgres stores microseconds, so compare to the millisecond).
+        Assert.Equal(requestedAt.Value, (await again.Content.ReadFromJsonAsync<MemberProfileResponse>())!.PaidTierRequestedAt!.Value,
+            TimeSpan.FromMilliseconds(1));
+
+        var open = await siteAdmin.GetFromJsonAsync<List<AdminMemberResponse>>("/admin/members?requested=true");
+        Assert.Contains(open!, m => m.Id == member.Id && m.PaidTierRequestedAt != null);
+
+        await siteAdmin.PutAsync($"/admin/members/{member.Id}/paid-tier", null);
+
+        var me = await client.GetFromJsonAsync<MemberProfileResponse>("/members/me");
+        Assert.Equal(("Paid", (DateTime?)null), (me!.Tier, me.PaidTierRequestedAt));
+        Assert.DoesNotContain((await siteAdmin.GetFromJsonAsync<List<AdminMemberResponse>>("/admin/members?requested=true"))!,
+            m => m.Id == member.Id);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync("/members/me/paid-tier-request", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task SiteAdmin_SearchesMembersByAliasOrEmail()
+    {
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var member = await factory.MemberAsync();
+
+        var byAlias = await siteAdmin.GetFromJsonAsync<List<AdminMemberResponse>>($"/admin/members?search={member.Alias.ToUpperInvariant()}");
+        var nobody = await siteAdmin.GetFromJsonAsync<List<AdminMemberResponse>>("/admin/members?search=%25no-such-member%25");
+
+        var found = Assert.Single(byAlias!, m => m.Id == member.Id);
+        Assert.Equal("Free", found.Tier);
+        Assert.Empty(nobody!);
+    }
+
+    [Fact]
+    public async Task Member_CannotSearchMembers()
+    {
+        var member = (await factory.MemberAsync()).Client(factory);
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/admin/members")).StatusCode);
     }
 
     [Fact]

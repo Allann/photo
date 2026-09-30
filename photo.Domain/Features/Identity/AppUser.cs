@@ -10,15 +10,17 @@ public abstract class AppUser
     public string? EditingSoftwarePreference { get; protected set; }
     public UtcTimestamp CreatedAt { get; private set; } = null!;
 
-    // Persisted as two nullable columns; exposed only through Tier.
+    // Persisted as nullable columns; exposed only through Tier.
     private DateTime? _paidTierSince;
     private DateTime? _paidTierEndedAt;
+    private DateTime? _paidTierRequestedAt;
 
     public MemberTier Tier => _paidTierSince is { } since
-        ? new PaidTier(new UtcTimestamp(DateTime.SpecifyKind(since, DateTimeKind.Utc)))
-        : new FreeTier(_paidTierEndedAt is { } ended
-            ? new UtcTimestamp(DateTime.SpecifyKind(ended, DateTimeKind.Utc))
-            : null);
+        ? new PaidTier(Utc(since))
+        : new FreeTier(_paidTierEndedAt is { } ended ? Utc(ended) : null,
+            _paidTierRequestedAt is { } requested ? Utc(requested) : null);
+
+    private static UtcTimestamp Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
     public bool IsPaidTier => Tier is PaidTier;
 
@@ -27,6 +29,17 @@ public abstract class AppUser
     {
         if (_paidTierSince is not null) return;
         _paidTierSince = now.Value;
+        _paidTierRequestedAt = null;
+    }
+
+    /// <summary>
+    /// Asks the Site Admin for the Paid Tier (until billing exists, ADR-0005). Only a Free Tier Member can ask;
+    /// asking again keeps the first request's time. Granting the Paid Tier closes the request.
+    /// </summary>
+    public void RequestPaidTier(UtcTimestamp now)
+    {
+        if (_paidTierSince is not null) throw new InvalidOperationException("The Member already has the Paid Tier.");
+        _paidTierRequestedAt ??= now.Value;
     }
 
     /// <summary>Ends the Paid Tier and records when it ended. Idempotent on the Free Tier.</summary>

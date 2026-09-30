@@ -452,6 +452,10 @@ namespace photo.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_tier_ended_at");
 
+                    b.Property<DateTime?>("_paidTierRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_tier_requested_at");
+
                     b.Property<DateTime?>("_paidTierSince")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_tier_since");

@@ -3,8 +3,8 @@ import { requireSession } from "@/lib/require-session"
 import { serverApi } from "@/lib/api/server"
 import { flattenTaxonomy } from "@/lib/taxonomy"
 import { AuthHeader } from "@/components/layout/auth-header"
-import { AddNodeForm, AdminGroupList, CreateGroupForm, ReparentProposalList } from "@/components/admin-console"
-import type { AdminGroup, ReparentProposal, TaxonomyNode } from "@/lib/types"
+import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, ReparentProposalList } from "@/components/admin-console"
+import type { AdminGroup, AdminMember, ReparentProposal, TaxonomyNode } from "@/lib/types"
 
 const section = "border border-zinc-800 bg-zinc-900/40 p-5"
 const heading = "text-sm font-medium text-zinc-100 mb-1"
@@ -18,6 +18,7 @@ export default async function AdminPage() {
   if (!groups) notFound()
   const tree = (await serverApi<TaxonomyNode[]>("/taxonomy/")) ?? []
   const proposals = (await serverApi<ReparentProposal[]>("/admin/taxonomy/reparent-proposals")) ?? []
+  const requests = (await serverApi<AdminMember[]>("/admin/members?requested=true")) ?? []
   const nodes = flattenTaxonomy(tree)
 
   return (
@@ -44,6 +45,12 @@ export default async function AdminPage() {
           <h2 className={heading}>Groups</h2>
           <p className="text-xs text-zinc-500 mb-4">Groups without a Group Admin are listed first. Links to nodes are permanent. Only Dormant Groups can be archived.</p>
           <AdminGroupList groups={groups} nodes={nodes} />
+        </section>
+
+        <section className={section}>
+          <h2 className={heading}>Paid Tier</h2>
+          <p className="text-xs text-zinc-500 mb-4">No billing yet: grant the Paid Tier by hand. Open requests are listed first.</p>
+          <PaidTierPanel requests={requests} />
         </section>
 
         <section className={section}>

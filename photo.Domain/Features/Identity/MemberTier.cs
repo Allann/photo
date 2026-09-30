@@ -16,7 +16,8 @@ public abstract record MemberTier
 /// The default tier. <see cref="PaidTierEndedAt"/> records when a previous Paid Tier ended,
 /// which later drives the 30-day grace period and Group Admin loss.
 /// </summary>
-public sealed record FreeTier(UtcTimestamp? PaidTierEndedAt) : MemberTier
+/// <param name="PaidTierRequestedAt">When the Member asked the Site Admin for the Paid Tier, while that request is open.</param>
+public sealed record FreeTier(UtcTimestamp? PaidTierEndedAt, UtcTimestamp? PaidTierRequestedAt = null) : MemberTier
 {
     public override string Name => "Free";
 }

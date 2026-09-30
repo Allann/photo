@@ -55,6 +55,29 @@ public class MemberTierTests
     }
 
     [Fact]
+    public void RequestPaidTier_IsOpenUntilGranted_AndKeepsTheFirstRequestTime()
+    {
+        var member = NewMember();
+
+        member.RequestPaidTier(T1);
+        member.RequestPaidTier(T2);
+        Assert.Equal(new FreeTier(null, T1), member.Tier);
+
+        member.GrantPaidTier(T2);
+        member.RemovePaidTier(T2);
+        Assert.Equal(new FreeTier(T2, null), member.Tier);
+    }
+
+    [Fact]
+    public void RequestPaidTier_OnPaidTier_IsRefused()
+    {
+        var member = NewMember();
+        member.GrantPaidTier(T1);
+
+        Assert.Throws<InvalidOperationException>(() => member.RequestPaidTier(T2));
+    }
+
+    [Fact]
     public void RemovePaidTier_OnFreeTier_DoesNothing()
     {
         var member = NewMember();

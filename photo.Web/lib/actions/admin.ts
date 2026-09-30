@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
 import type { ActionResult } from "@/lib/actions/works"
-import type { GroupMember } from "@/lib/types"
+import type { AdminMember, GroupMember } from "@/lib/types"
 
 /** Site Admin calls. The API refuses them unless the caller holds the SiteAdmin role. */
 async function send(method: string, path: string, body?: unknown): Promise<ActionResult<Response>> {
@@ -73,4 +73,16 @@ export async function groupMembers(groupId: string): Promise<ActionResult<GroupM
 export async function reviewReparentProposal(proposalId: string, approve: boolean, notes: string): Promise<ActionResult> {
   const verb = approve ? "approve" : "reject"
   return done(await send("POST", `/admin/taxonomy/reparent-proposals/${proposalId}/${verb}`, { notes: notes || null }), "/")
+}
+
+/** Members by alias or email; open Paid Tier requests first. Empty search lists the open requests. */
+export async function searchMembers(search: string): Promise<ActionResult<AdminMember[]>> {
+  const query = search.trim() ? `search=${encodeURIComponent(search.trim())}` : "requested=true"
+  const result = await send("GET", `/admin/members?${query}`)
+  return result.ok ? { ok: true, value: (await result.value.json()) as AdminMember[] } : result
+}
+
+/** Until billing exists the Site Admin grants the Paid Tier by hand; granting closes the Member's request. */
+export async function setPaidTier(memberId: string, paid: boolean): Promise<ActionResult> {
+  return done(await send(paid ? "PUT" : "DELETE", `/admin/members/${memberId}/paid-tier`))
 }

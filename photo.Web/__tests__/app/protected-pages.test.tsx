@@ -24,6 +24,7 @@ vi.mock("@/components/series-manager", () => ({
     <p data-testid="series">{`paid=${isPaidTier} hidden=${hidden}`}</p>,
 }))
 vi.mock("@/components/account-privacy", () => ({ DataExportPanel: () => null, DeleteAccountPanel: () => null }))
+vi.mock("@/components/paid-tier-request", () => ({ PaidTierRequest: () => <p>paid tier request</p> }))
 vi.mock("@/components/moderation", () => ({ ResolveReportButton: () => null }))
 
 import StudioPage from "@/app/studio/page"
@@ -114,6 +115,7 @@ describe("AccountPage", () => {
     render(await AccountPage())
 
     expect(screen.getByTestId("member-tier")).toHaveTextContent("Paid Tier · since 15 August 2026")
+    expect(screen.queryByText("paid tier request")).not.toBeInTheDocument()
   })
 
   it("shows a Free Tier Member when a previous Paid Tier ended", async () => {
@@ -122,6 +124,7 @@ describe("AccountPage", () => {
     render(await AccountPage())
 
     expect(screen.getByTestId("member-tier")).toHaveTextContent("Free Tier · Paid Tier ended 1 September 2026")
+    expect(screen.getByText("paid tier request")).toBeInTheDocument()
   })
 
   it("shows a plain Free Tier Member", async () => {

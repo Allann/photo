@@ -11,12 +11,14 @@ const actions = vi.hoisted(() => ({
   linkGroupToNode: vi.fn(),
   renameGroup: vi.fn(),
   reviewReparentProposal: vi.fn(),
+  searchMembers: vi.fn(),
+  setPaidTier: vi.fn(),
 }))
 vi.mock("@/lib/actions/admin", () => actions)
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-import { AddNodeForm, AdminGroupList, CreateGroupForm, slugify } from "@/components/admin-console"
-import type { AdminGroup } from "@/lib/types"
+import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, slugify } from "@/components/admin-console"
+import type { AdminGroup, AdminMember } from "@/lib/types"
 
 const nodes = [
   { id: "n1", name: "Landscape", label: "Landscape", depth: 0 },
@@ -119,5 +121,33 @@ describe("AdminGroupList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Appoint" }))
 
     await waitFor(() => expect(actions.appointGroupAdmin).toHaveBeenCalledWith("g1", "m2"))
+  })
+})
+
+describe("PaidTierPanel", () => {
+  const juniper: AdminMember = {
+    id: "m3", alias: "Juniper", email: "juniper@talovyn.test", tier: "Free", paidTierSince: null, paidTierRequestedAt: "2026-09-30T00:00:00Z",
+  }
+
+  it("lists open requests and grants the Paid Tier", async () => {
+    render(<PaidTierPanel requests={[juniper]} />)
+
+    expect(screen.getByText(/requested/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Grant the Paid Tier to Juniper" }))
+
+    await waitFor(() => expect(actions.setPaidTier).toHaveBeenCalledWith("m3", true))
+  })
+
+  it("searches Members and can remove the Paid Tier", async () => {
+    actions.searchMembers.mockResolvedValue({ ok: true, value: [{ ...juniper, id: "m2", alias: "Marlow", tier: "Paid", paidTierRequestedAt: null }] })
+    render(<PaidTierPanel requests={[]} />)
+    expect(screen.getByText("No open Paid Tier requests.")).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText("Search Members"), { target: { value: "marl" } })
+    fireEvent.click(screen.getByRole("button", { name: "Search" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Remove the Paid Tier from Marlow" }))
+
+    expect(actions.searchMembers).toHaveBeenCalledWith("marl")
+    await waitFor(() => expect(actions.setPaidTier).toHaveBeenCalledWith("m2", false))
   })
 })

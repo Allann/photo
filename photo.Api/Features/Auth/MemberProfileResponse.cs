@@ -8,5 +8,6 @@ public sealed record MemberProfileResponse(
     string Tier,
     DateTime? PaidTierSince,
     DateTime? PaidTierEndedAt,
-    int? ExhibitLimit
+    int? ExhibitLimit,
+    DateTime? PaidTierRequestedAt = null
 );

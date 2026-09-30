@@ -45,6 +45,9 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property<DateTime?>("_paidTierEndedAt")
             .HasColumnName("paid_tier_ended_at");
 
+        builder.Property<DateTime?>("_paidTierRequestedAt")
+            .HasColumnName("paid_tier_requested_at");
+
         builder.HasDiscriminator<string>("account_status")
             .HasValue<ActiveMember>("Active")
             .HasValue<MemberPendingDeletion>("PendingDeletion")

@@ -8,6 +8,18 @@ export interface MemberProfile {
   paidTierEndedAt: string | null
   /** Null means unlimited (Paid Tier). */
   exhibitLimit: number | null
+  /** Free Tier: when the Member asked the Site Admin for the Paid Tier, while that request is open. */
+  paidTierRequestedAt?: string | null
+}
+
+/** A Member as the Site Admin sees them when managing the Paid Tier. */
+export interface AdminMember {
+  id: string
+  alias: string
+  email: string
+  tier: "Free" | "Paid"
+  paidTierSince: string | null
+  paidTierRequestedAt: string | null
 }
 
 export interface TaxonomyNode {

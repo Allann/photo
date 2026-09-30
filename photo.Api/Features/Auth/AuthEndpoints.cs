@@ -92,5 +92,6 @@ public static class AuthEndpoints
             user.Tier.Name,
             (user.Tier as PaidTier)?.Since.Value,
             (user.Tier as FreeTier)?.PaidTierEndedAt?.Value,
-            ExhibitLimit.For(user.Tier));
+            ExhibitLimit.For(user.Tier),
+            (user.Tier as FreeTier)?.PaidTierRequestedAt?.Value);
 }

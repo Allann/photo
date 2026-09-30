@@ -4,6 +4,7 @@ import { signInPath } from "@/lib/sign-in"
 import { serverApi } from "@/lib/api/server"
 import { AuthHeader } from "@/components/layout/auth-header"
 import { DataExportPanel, DeleteAccountPanel } from "@/components/account-privacy"
+import { PaidTierRequest } from "@/components/paid-tier-request"
 import type { DataExportStatus, MemberProfile } from "@/lib/types"
 
 function formatDate(iso: string) {
@@ -43,6 +44,8 @@ export default async function AccountPage() {
             )}
           </dd>
         </dl>
+
+        {me.tier === "Free" && <PaidTierRequest requestedAt={me.paidTierRequestedAt ?? null} />}
 
         <DataExportPanel latest={latestExport} />
         <DeleteAccountPanel alias={me.alias} />

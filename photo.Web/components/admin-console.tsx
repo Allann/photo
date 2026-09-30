@@ -11,11 +11,13 @@ import {
   linkGroupToNode,
   renameGroup,
   reviewReparentProposal,
+  searchMembers,
+  setPaidTier,
 } from "@/lib/actions/admin"
 import type { ActionResult } from "@/lib/actions/works"
 import { NodeChecklist } from "@/components/node-checklist"
 import type { FlatNode } from "@/lib/taxonomy"
-import type { AdminGroup, GroupMember, ReparentProposal } from "@/lib/types"
+import type { AdminGroup, AdminMember, GroupMember, ReparentProposal } from "@/lib/types"
 
 const input = "w-full bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm px-3 py-2 focus:outline-none focus:border-zinc-500"
 const label = "block text-xs text-zinc-400 mb-1"
@@ -325,6 +327,75 @@ function ProposalRow({ proposal, describe }: { proposal: ReparentProposal; descr
           Reject
         </button>
       </div>
+      <ErrorText error={error} />
+    </li>
+  )
+}
+
+/** Open Paid Tier requests, and a search for any Member, each with Grant or Remove. */
+export function PaidTierPanel({ requests }: { requests: AdminMember[] }) {
+  const [search, setSearch] = useState("")
+  const [found, setFound] = useState<AdminMember[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [searching, startSearch] = useTransition()
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    startSearch(async () => {
+      const result = await searchMembers(search)
+      if (result.ok) setFound(result.value)
+      else setError(result.error)
+    })
+  }
+
+  const members = found ?? requests
+  return (
+    <div className="space-y-4">
+      <form onSubmit={submit} className="flex gap-2">
+        <input
+          aria-label="Search Members"
+          placeholder="Alias or email"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className={input}
+        />
+        <button type="submit" disabled={searching} className={primary}>{searching ? "Searching…" : "Search"}</button>
+      </form>
+      <ErrorText error={error} />
+      {members.length === 0 ? (
+        <p className="text-sm text-zinc-500">{found ? "No Members found." : "No open Paid Tier requests."}</p>
+      ) : (
+        <ul className="divide-y divide-zinc-800">
+          {members.map(m => <PaidTierRow key={m.id} member={m} onChanged={paid => setFound(list => list?.map(x => x.id === m.id
+            ? { ...x, tier: paid ? "Paid" : "Free", paidTierRequestedAt: paid ? null : x.paidTierRequestedAt } : x) ?? null)} />)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function PaidTierRow({ member, onChanged }: { member: AdminMember; onChanged: (paid: boolean) => void }) {
+  const { run, error, pending } = useAction()
+  const paid = member.tier === "Paid"
+  return (
+    <li className="py-3 flex flex-wrap items-baseline justify-between gap-2">
+      <div className="text-sm">
+        <span className="text-zinc-100">{member.alias}</span>
+        <span className="ml-2 text-xs text-zinc-500">{member.email} · {paid ? "Paid Tier" : "Free Tier"}</span>
+        {member.paidTierRequestedAt && (
+          <span className="ml-2 text-xs text-amber-500">requested {new Date(member.paidTierRequestedAt).toLocaleDateString("en-AU")}</span>
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => run(() => setPaidTier(member.id, !paid), () => onChanged(!paid))}
+        aria-label={`${paid ? "Remove the Paid Tier from" : "Grant the Paid Tier to"} ${member.alias}`}
+        className={paid ? quiet : primary}
+      >
+        {paid ? "Remove Paid Tier" : "Grant Paid Tier"}
+      </button>
       <ErrorText error={error} />
     </li>
   )
