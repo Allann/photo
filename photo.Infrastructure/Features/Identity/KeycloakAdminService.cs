@@ -50,6 +50,33 @@ public sealed class KeycloakAdminService(
         await AssignRealmRoleAsync(token, id.Id, roleName, ct);
     }
 
+    public async Task RemoveRealmRoleAsync(MemberId id, string roleName, CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        var role = await GetRealmRoleAsync(token, roleName, ct);
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete,
+            $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/users/{id.Id}/role-mappings/realm");
+        request.Headers.Authorization = new("Bearer", token);
+        request.Content = JsonContent.Create(new[] { role });
+
+        var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<MemberId>> UsersInRealmRoleAsync(string roleName, CancellationToken ct = default)
+    {
+        var token = await GetAdminTokenAsync(ct);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"{_opts.BaseUrl}/admin/realms/{_opts.Realm}/roles/{roleName}/users?max=1000");
+        request.Headers.Authorization = new("Bearer", token);
+
+        var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        var users = await response.Content.ReadFromJsonAsync<JsonElement[]>(ct) ?? [];
+        return users.Select(u => new MemberId(Guid.Parse(u.GetProperty("id").GetString()!))).ToList();
+    }
+
     public const string DesktopClientId = "photo-desktop";
 
     /// <summary>Keep in sync with the photo-desktop client in photo.AppHost/Realms/photo-realm.json.</summary>

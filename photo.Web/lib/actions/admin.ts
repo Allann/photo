@@ -86,3 +86,8 @@ export async function searchMembers(search: string): Promise<ActionResult<AdminM
 export async function setPaidTier(memberId: string, paid: boolean): Promise<ActionResult> {
   return done(await send(paid ? "PUT" : "DELETE", `/admin/members/${memberId}/paid-tier`))
 }
+
+/** Grants or revokes the Site Admin role; it takes effect at the Member's next sign-in. The last one stays. */
+export async function setSiteAdmin(memberId: string, grant: boolean): Promise<ActionResult> {
+  return done(await send(grant ? "PUT" : "DELETE", `/admin/site-admins/${memberId}`))
+}

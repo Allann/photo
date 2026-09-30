@@ -12,6 +12,12 @@ export interface MemberProfile {
   paidTierRequestedAt?: string | null
 }
 
+export interface SiteAdmin {
+  id: string
+  alias: string
+  email: string
+}
+
 /** A Member as the Site Admin sees them when managing the Paid Tier. */
 export interface AdminMember {
   id: string

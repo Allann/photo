@@ -13,11 +13,12 @@ const actions = vi.hoisted(() => ({
   reviewReparentProposal: vi.fn(),
   searchMembers: vi.fn(),
   setPaidTier: vi.fn(),
+  setSiteAdmin: vi.fn(),
 }))
 vi.mock("@/lib/actions/admin", () => actions)
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, slugify } from "@/components/admin-console"
+import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, SiteAdminsPanel, slugify } from "@/components/admin-console"
 import type { AdminGroup, AdminMember } from "@/lib/types"
 
 const nodes = [
@@ -149,5 +150,31 @@ describe("PaidTierPanel", () => {
 
     expect(actions.searchMembers).toHaveBeenCalledWith("marl")
     await waitFor(() => expect(actions.setPaidTier).toHaveBeenCalledWith("m2", false))
+  })
+})
+
+describe("SiteAdminsPanel", () => {
+  const wren = { id: "m1", alias: "Wren", email: "wren@talovyn.test" }
+
+  it("never offers to revoke the last Site Admin", () => {
+    render(<SiteAdminsPanel admins={[wren]} />)
+    expect(screen.getByRole("button", { name: "Revoke Site Admin from Wren" })).toBeDisabled()
+  })
+
+  it("makes a found Member a Site Admin and revokes another", async () => {
+    actions.searchMembers.mockResolvedValue({ ok: true, value: [
+      { id: "m1", alias: "Wren", email: "", tier: "Paid", paidTierSince: null, paidTierRequestedAt: null },
+      { id: "m2", alias: "Marlow", email: "", tier: "Paid", paidTierSince: null, paidTierRequestedAt: null },
+    ] })
+    render(<SiteAdminsPanel admins={[wren, { id: "m3", alias: "Oskar", email: "" }]} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Revoke Site Admin from Oskar" }))
+    await waitFor(() => expect(actions.setSiteAdmin).toHaveBeenCalledWith("m3", false))
+
+    fireEvent.change(screen.getByLabelText("Find a Member to make Site Admin"), { target: { value: "ma" } })
+    fireEvent.click(screen.getByRole("button", { name: "Find" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Make Marlow a Site Admin" }))
+    expect(screen.queryByRole("button", { name: "Make Wren a Site Admin" })).not.toBeInTheDocument()
+    await waitFor(() => expect(actions.setSiteAdmin).toHaveBeenCalledWith("m2", true))
   })
 })

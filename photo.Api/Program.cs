@@ -34,6 +34,9 @@ builder.Services.AddHostedService<GalleryLapseWorker>();
 builder.Services.AddHostedService<GroupLifecycleWorker>();
 builder.Services.AddSingleton<DataExportQueue>();
 builder.Services.AddHostedService<DataExportWorker>();
+builder.Services.Configure<SiteAdminOptions>(builder.Configuration.GetSection(SiteAdminOptions.Section));
+builder.Services.AddScoped<SiteAdminBootstrap>();
+builder.Services.AddHostedService<SiteAdminBootstrapWorker>();
 
 // Local sample data for trying the web (the AppHost sets DevSeed__Enabled). Never runs outside Development.
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DevSeed:Enabled"))
@@ -80,6 +83,7 @@ app.MapAuthEndpoints();
 app.MapMemberEndpoints();
 app.MapDataExportEndpoints();
 app.MapMemberTierEndpoints();
+app.MapSiteAdminEndpoints();
 app.MapTaxonomyEndpoints();
 app.MapReparentProposalEndpoints();
 app.MapGroupEndpoints();

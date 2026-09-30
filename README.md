@@ -146,6 +146,19 @@ Signed in as a Site Admin (Wren), the header shows **Site Admin** (`/admin`): ad
 link and archive Groups, appoint and dismiss Group Admins, and review reparent proposals.
 Paid Tier Members (Wren, Marlow) can also **+ Start a Group** from the home page and become its Group Admin.
 
+### Becoming a Site Admin
+
+The Site Admin is the `SiteAdmin` realm role in Keycloak. There are three ways to get it:
+
+1. **Development:** sign in as `wren@talovyn.test` (the seed gives Wren the role).
+2. **A fresh platform:** set `SiteAdmin__BootstrapEmail` (config `SiteAdmin:BootstrapEmail`) on the API. While nobody
+   holds the role, that Member becomes the Site Admin when the API starts or as soon as they register.
+3. **From the app:** a Site Admin opens **Site Admin → Site Admins**, finds the Member and chooses **Make Site Admin**
+   (or **Revoke**; the last Site Admin cannot be removed). As a fallback, the Keycloak admin console works too:
+   realm **photo** → **Users** → the Member → **Role mapping** → assign `SiteAdmin`.
+
+A new or removed role takes effect the next time that Member signs in.
+
 The seed runs once; to start over, delete the `postgres`, `storage` and `keycloak` data volumes (Keycloak also re-imports
 `photo.AppHost/Realms/photo-realm.json` only onto an empty volume).
 

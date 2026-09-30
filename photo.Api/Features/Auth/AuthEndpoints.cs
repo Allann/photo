@@ -5,6 +5,8 @@ using photo.Domain.Features.Works;
 using photo.Infrastructure.Data;
 using photo.Infrastructure.Features.Identity;
 
+using photo.Api.Features.Identity;
+
 namespace photo.Api.Features.Auth;
 
 public static class AuthEndpoints
@@ -24,6 +26,7 @@ public static class AuthEndpoints
         IKeycloakAdminService keycloak,
         IKeycloakTokenService tokens,
         PhotoDbContext db,
+        SiteAdminBootstrap bootstrap,
         CancellationToken ct)
     {
         Alias alias;
@@ -58,6 +61,7 @@ public static class AuthEndpoints
 
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
+        await bootstrap.TryAsync(user, ct);
 
         return Results.Created($"/members/{user.Id.Id}", ToResponse(user));
     }

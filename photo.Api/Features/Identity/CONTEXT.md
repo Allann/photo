@@ -17,7 +17,7 @@ A trusted Paid Tier Member appointed by the Site Admin to moderate a specific Gr
 _Avoid_: Moderator, group owner, group manager, admin
 
 **Site Admin**:
-The platform operator (initially the founder). Platform-wide override powers. The only role that can create Groups, create Taxonomy Nodes, appoint Group Admins, and archive Groups.
+The platform operator (initially the founder). Platform-wide override powers. The only role that can create Taxonomy Nodes, appoint Group Admins, rename or re-link Groups, archive Groups, grant the Paid Tier, and grant or revoke the Site Admin role (there is always at least one). Also creates Groups, though Paid Tier Members can start their own (ADR-0011).
 _Avoid_: Super admin, platform admin, system admin
 
 **Free Tier**:

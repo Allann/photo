@@ -13,11 +13,12 @@ import {
   reviewReparentProposal,
   searchMembers,
   setPaidTier,
+  setSiteAdmin,
 } from "@/lib/actions/admin"
 import type { ActionResult } from "@/lib/actions/works"
 import { NodeChecklist } from "@/components/node-checklist"
 import type { FlatNode } from "@/lib/taxonomy"
-import type { AdminGroup, AdminMember, GroupMember, ReparentProposal } from "@/lib/types"
+import type { AdminGroup, AdminMember, GroupMember, ReparentProposal, SiteAdmin } from "@/lib/types"
 
 const input = "w-full bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm px-3 py-2 focus:outline-none focus:border-zinc-500"
 const label = "block text-xs text-zinc-400 mb-1"
@@ -398,5 +399,64 @@ function PaidTierRow({ member, onChanged }: { member: AdminMember; onChanged: (p
       </button>
       <ErrorText error={error} />
     </li>
+  )
+}
+
+/** The Site Admins, with Revoke (never the last one), and a Member search to make another. */
+export function SiteAdminsPanel({ admins }: { admins: SiteAdmin[] }) {
+  const { run, error, pending } = useAction()
+  const [search, setSearch] = useState("")
+  const [found, setFound] = useState<AdminMember[] | null>(null)
+  const [searching, startSearch] = useTransition()
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!search.trim()) return
+    startSearch(async () => {
+      const result = await searchMembers(search)
+      setFound(result.ok ? result.value : [])
+    })
+  }
+
+  const candidates = (found ?? []).filter(m => !admins.some(a => a.id === m.id))
+  return (
+    <div className="space-y-4">
+      <ul className="divide-y divide-zinc-800">
+        {admins.map(a => (
+          <li key={a.id} className="py-2 flex items-baseline justify-between gap-2 text-sm">
+            <span><span className="text-zinc-100">{a.alias}</span><span className="ml-2 text-xs text-zinc-500">{a.email}</span></span>
+            <button
+              type="button"
+              disabled={pending || admins.length === 1}
+              title={admins.length === 1 ? "The last Site Admin cannot be removed" : undefined}
+              onClick={() => run(() => setSiteAdmin(a.id, false))}
+              aria-label={`Revoke Site Admin from ${a.alias}`}
+              className={quiet}
+            >
+              Revoke
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={submit} className="flex gap-2">
+        <input aria-label="Find a Member to make Site Admin" placeholder="Alias or email" value={search}
+          onChange={e => setSearch(e.target.value)} className={input} />
+        <button type="submit" disabled={searching} className={primary}>{searching ? "Searching…" : "Find"}</button>
+      </form>
+      {found && candidates.length === 0 && <p className="text-sm text-zinc-500">No other Members found.</p>}
+      <ul className="divide-y divide-zinc-800">
+        {candidates.map(m => (
+          <li key={m.id} className="py-2 flex items-baseline justify-between gap-2 text-sm">
+            <span><span className="text-zinc-100">{m.alias}</span><span className="ml-2 text-xs text-zinc-500">{m.email}</span></span>
+            <button type="button" disabled={pending} onClick={() => run(() => setSiteAdmin(m.id, true), () => setFound(null))}
+              aria-label={`Make ${m.alias} a Site Admin`} className={quiet}>
+              Make Site Admin
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-zinc-500">A change takes effect the next time that Member signs in.</p>
+      <ErrorText error={error} />
+    </div>
   )
 }

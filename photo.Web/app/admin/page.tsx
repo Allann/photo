@@ -3,8 +3,8 @@ import { requireSession } from "@/lib/require-session"
 import { serverApi } from "@/lib/api/server"
 import { flattenTaxonomy } from "@/lib/taxonomy"
 import { AuthHeader } from "@/components/layout/auth-header"
-import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, ReparentProposalList } from "@/components/admin-console"
-import type { AdminGroup, AdminMember, ReparentProposal, TaxonomyNode } from "@/lib/types"
+import { AddNodeForm, AdminGroupList, CreateGroupForm, PaidTierPanel, ReparentProposalList, SiteAdminsPanel } from "@/components/admin-console"
+import type { AdminGroup, AdminMember, ReparentProposal, SiteAdmin, TaxonomyNode } from "@/lib/types"
 
 const section = "border border-zinc-800 bg-zinc-900/40 p-5"
 const heading = "text-sm font-medium text-zinc-100 mb-1"
@@ -19,6 +19,7 @@ export default async function AdminPage() {
   const tree = (await serverApi<TaxonomyNode[]>("/taxonomy/")) ?? []
   const proposals = (await serverApi<ReparentProposal[]>("/admin/taxonomy/reparent-proposals")) ?? []
   const requests = (await serverApi<AdminMember[]>("/admin/members?requested=true")) ?? []
+  const siteAdmins = (await serverApi<SiteAdmin[]>("/admin/site-admins")) ?? []
   const nodes = flattenTaxonomy(tree)
 
   return (
@@ -51,6 +52,11 @@ export default async function AdminPage() {
           <h2 className={heading}>Paid Tier</h2>
           <p className="text-xs text-zinc-500 mb-4">No billing yet: grant the Paid Tier by hand. Open requests are listed first.</p>
           <PaidTierPanel requests={requests} />
+        </section>
+
+        <section className={section}>
+          <h2 className={heading}>Site Admins</h2>
+          <SiteAdminsPanel admins={siteAdmins} />
         </section>
 
         <section className={section}>
