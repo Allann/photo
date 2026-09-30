@@ -1,5 +1,6 @@
 using Photo.Desktop.Infrastructure;
 using Photo.Desktop.Services;
+using Photo.Desktop.Views.Dialogs;
 
 namespace Photo.Desktop.Community;
 
@@ -13,20 +14,8 @@ public sealed class CommunityDialogs(Func<int, Task<bool>> confirmLargeBatch) : 
 
     public Task<bool> ConfirmLargeBatchAsync(int count) => confirmLargeBatch(count);
 
-    public Task<string?> AskShootingContextAsync() =>
-        Dialogs.Prompt(L.Get("community.share_title"), "", L.Get("community.share_context_placeholder"), L.Get("community.share_ok"), multiLine: true);
-
-    /// <summary>
-    /// Keeps the established shooting-context prompt as the initial Share Plan UI. The plan already
-    /// defaults every selected file to its appropriate new Work or Version target.
-    /// </summary>
-    public async Task<bool> ChooseShareAsync(SharePlan plan)
-    {
-        var context = await AskShootingContextAsync();
-        if (context is null) return false;
-        plan.ShootingContext = context;
-        return true;
-    }
+    /// <summary>The Share dialog: the Member fills in the plan; false when they cancel.</summary>
+    public async Task<bool> ChooseShareAsync(SharePlan plan) => await Dialogs.Show(new ShareDialog(plan)) is true;
 
     public Task<bool> ConfirmRemovalAsync(RemovalCost cost) =>
         Dialogs.Confirm(L.Get("community.remove_title"),
