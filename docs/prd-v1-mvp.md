@@ -28,7 +28,7 @@ v1 ships the core community loop, Works with Versions, Desktop sharing, and Paid
 7. As a member, I want to join one or more Groups, so that I can participate in those communities and have my posts appear in their feeds.
 8. As a member, I want to leave a Group, so that I can manage my community involvement as my interests change.
 9. As a Site Admin, I want to create taxonomy nodes (geography or genre), so that the hierarchy grows as new communities form.
-10. As a Site Admin, I want to create Groups and link them to taxonomy nodes, so that members have organised communities to join.
+10. As a Site Admin, I want to create Groups and link them to taxonomy nodes, so that members have organised communities to join. Paid Tier Members can also start their own Group and become its Group Admin (ADR-0011).
 11. As a Site Admin, I want to appoint Group Admins for specific Groups, so that trusted members can moderate without needing platform-level access.
 12. As a Group Admin, I want to propose a reparent of a taxonomy node, so that the hierarchy can be corrected as communities grow and split.
 13. As a Site Admin, I want to approve or reject reparent proposals, so that taxonomy changes are governed.

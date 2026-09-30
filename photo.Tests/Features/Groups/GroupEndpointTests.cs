@@ -48,6 +48,61 @@ public class GroupEndpointTests(PhotoApiFactory factory)
     }
 
     [Fact]
+    public async Task PaidTierMember_StartsAGroup_JoiningItAsGroupAdmin()
+    {
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var node = await siteAdmin.CreateNodeAsync();
+        var founder = await factory.MemberAsync();
+        await siteAdmin.PutAsync($"/admin/members/{founder.Id}/paid-tier", null);
+        var client = founder.Client(factory);
+
+        var response = await client.PostAsJsonAsync("/groups", new StartGroupRequest("Dawn Patrol", [node.Id]));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var group = (await response.Content.ReadFromJsonAsync<GroupResponse>())!;
+        Assert.Equal(("Dawn Patrol", "Active", 1, true), (group.Name, group.Status, group.MemberCount, group.IsMember));
+        Assert.True((await client.GetFromJsonAsync<GroupResponse>($"/groups/{group.Id}"))!.CanModerate);
+        var admin = (await siteAdmin.GetFromJsonAsync<List<AdminGroupResponse>>("/admin/groups"))!.Single(g => g.Id == group.Id);
+        Assert.Equal(founder.Id, Assert.Single(admin.Admins).MemberId);
+        Assert.Equal(15, admin.MemberThreshold);
+        Assert.Contains((await client.GetFromJsonAsync<List<GroupResponse>>($"/groups?taxonomyNodeId={node.Id}"))!, g => g.Id == group.Id);
+    }
+
+    [Fact]
+    public async Task FreeTierMember_CannotStartAGroup()
+    {
+        var node = await (await factory.SiteAdminAsync()).Client(factory).CreateNodeAsync();
+        var member = (await factory.MemberAsync()).Client(factory);
+
+        var response = await member.PostAsJsonAsync("/groups", new StartGroupRequest("Not Yet", [node.Id]));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains("Paid Tier", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task StartGroup_NeedsANameAndAKnownNode()
+    {
+        var siteAdmin = (await factory.SiteAdminAsync()).Client(factory);
+        var node = await siteAdmin.CreateNodeAsync();
+        var founder = await factory.MemberAsync();
+        await siteAdmin.PutAsync($"/admin/members/{founder.Id}/paid-tier", null);
+        var client = founder.Client(factory);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/groups", new StartGroupRequest(" ", [node.Id]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/groups", new StartGroupRequest("Nowhere", []))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/groups", new StartGroupRequest("Ghost", [Guid.NewGuid()]))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Guest_CannotStartAGroup()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/groups", new StartGroupRequest("Anon", [Guid.NewGuid()]));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task SiteAdmin_LinksAGroupToAnotherNode_OnceOnly()
     {
         var admin = (await factory.SiteAdminAsync()).Client(factory);

@@ -32,7 +32,7 @@ The connection is free for every Member. Local library management remains useful
 
 - [x] Product vision, PRD, and 64 user stories
 - [x] Full PostgreSQL data model
-- [x] Architecture Decision Records (ADRs 0001–0010)
+- [x] Architecture Decision Records (ADRs 0001–0011)
 - [x] Tech stack decisions and privacy compliance strategy
 - [x] Multi-context repo structure (CONTEXT-MAP.md + per-context CONTEXT.md files)
 - [x] Modular monolith scaffold: Domain, Infrastructure, Api, Tests projects
@@ -103,6 +103,7 @@ photo/
 | [docs/adr/](docs/adr/) | Architecture Decision Records (system-wide); context-specific ADRs live alongside each feature |
 | [docs/adr/0009-local-library-and-community-connection.md](docs/adr/0009-local-library-and-community-connection.md) | Local-first desktop library and optional hosted Community connection |
 | [docs/adr/0010-group-admins-must-be-paid-tier.md](docs/adr/0010-group-admins-must-be-paid-tier.md) | Group Admins must hold the Paid Tier; the role ends on lapse |
+| [docs/adr/0011-paid-tier-members-start-groups.md](docs/adr/0011-paid-tier-members-start-groups.md) | Paid Tier Members start their own Groups and become their Group Admin |
 | [docs/adr-0008-project-architecture.md](docs/adr-0008-project-architecture.md) | Modular monolith, vertical slices, no MediatR, EF Core 10, Testcontainers |
 | [docs/ui-regression-testing.md](docs/ui-regression-testing.md) | Playwright-based UI regression-test strategy and AI implementation instructions |
 
@@ -143,6 +144,7 @@ the web (or Desktop) with the password `P@ssword1!`:
 
 Signed in as a Site Admin (Wren), the header shows **Site Admin** (`/admin`): add taxonomy nodes, create, rename,
 link and archive Groups, appoint and dismiss Group Admins, and review reparent proposals.
+Paid Tier Members (Wren, Marlow) can also **+ Start a Group** from the home page and become its Group Admin.
 
 The seed runs once; to start over, delete the `postgres`, `storage` and `keycloak` data volumes (Keycloak also re-imports
 `photo.AppHost/Realms/photo-realm.json` only onto an empty volume).

@@ -19,12 +19,12 @@ _Database:_ `app_user.alias`
 _Avoid:_ Username, display name, handle, nickname
 
 ### Group Admin
-A trusted Paid Tier Member appointed by the Site Admin to moderate a specific Group. The role ends immediately if the Member's Paid Tier lapses and is not restored on renewal; only the Site Admin can re-appoint. Powers are strictly scoped to that Group: pin and remove Posts, remove Members, remove abusive Critiques, create Events. Cannot edit other members' content and has no elevated access in any other Group.
+A trusted Paid Tier Member appointed by the Site Admin to moderate a specific Group, or who started the Group themselves (ADR-0011). The role ends immediately if the Member's Paid Tier lapses and is not restored on renewal; only the Site Admin can re-appoint. Powers are strictly scoped to that Group: pin and remove Posts, remove Members, remove abusive Critiques, create Events. Cannot edit other members' content and has no elevated access in any other Group.
 _Database:_ `group_admin(member_id, group_id)`
 _Avoid:_ Moderator, group owner, group manager, admin
 
 ### Site Admin
-The platform operator (initially the founder). Has override powers across all Groups. The only role that can create Groups, create taxonomy nodes, appoint Group Admins, and archive Groups.
+The platform operator (initially the founder). Has override powers across all Groups. The only role that can create taxonomy nodes, appoint Group Admins, rename or re-link Groups, and archive Groups. Creates Groups too, though Paid Tier Members can also start their own (ADR-0011).
 _Avoid:_ Super admin, platform admin, system admin
 
 ### Free Tier

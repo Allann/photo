@@ -13,6 +13,7 @@ import {
   reviewReparentProposal,
 } from "@/lib/actions/admin"
 import type { ActionResult } from "@/lib/actions/works"
+import { NodeChecklist } from "@/components/node-checklist"
 import type { FlatNode } from "@/lib/taxonomy"
 import type { AdminGroup, GroupMember, ReparentProposal } from "@/lib/types"
 
@@ -93,10 +94,6 @@ export function CreateGroupForm({ nodes }: { nodes: FlatNode[] }) {
   const [threshold, setThreshold] = useState("")
   const [linked, setLinked] = useState<string[]>([])
 
-  function toggle(id: string) {
-    setLinked(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
-  }
-
   function submit(e: FormEvent) {
     e.preventDefault()
     run(() => createGroup(name.trim(), linked, threshold ? Number(threshold) : null), () => {
@@ -112,17 +109,7 @@ export function CreateGroupForm({ nodes }: { nodes: FlatNode[] }) {
         <label htmlFor="group-name" className={label}>Name</label>
         <input id="group-name" className={input} value={name} onChange={e => setName(e.target.value)} required />
       </div>
-      <fieldset>
-        <legend className={label}>Taxonomy nodes</legend>
-        <div className="max-h-48 overflow-y-auto border border-zinc-800 p-2 space-y-1">
-          {nodes.map(n => (
-            <label key={n.id} className="flex items-center gap-2 text-sm text-zinc-300" style={{ paddingLeft: n.depth * 16 }}>
-              <input type="checkbox" className="accent-amber-500" checked={linked.includes(n.id)} onChange={() => toggle(n.id)} />
-              {n.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <NodeChecklist nodes={nodes} value={linked} onChange={setLinked} legend="Taxonomy nodes" />
       <div>
         <label htmlFor="group-threshold" className={label}>Member threshold (optional)</label>
         <input id="group-threshold" type="number" min={1} className={input} value={threshold} onChange={e => setThreshold(e.target.value)} />

@@ -20,6 +20,7 @@ public static class GroupEndpoints
             .RequireAuthorization(p => p.RequireRole("SiteAdmin"));
 
         var groups = app.MapGroup("/groups");
+        groups.MapPost("/", Start).RequireAuthorization();
         groups.MapGet("/", Browse);
         groups.MapGet("/{id:guid}", Get);
         groups.MapPost("/{id:guid}/memberships", Join).RequireAuthorization();
@@ -40,30 +41,63 @@ public static class GroupEndpoints
         var memberId = context.GetMemberId();
         if (memberId is null) return Results.Unauthorized();
 
-        GroupName name;
-        MemberThreshold? threshold;
-        try
-        {
-            name = new GroupName(request.Name);
-            threshold = request.MemberThreshold is { } t ? new MemberThreshold(t) : null;
-        }
-        catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
-
-        var nodeIds = (request.TaxonomyNodeIds ?? []).Distinct().Select(id => new TaxonomyNodeId(id)).ToList();
-        if (nodeIds.Count == 0) return Results.BadRequest("A Group must link to at least one taxonomy node.");
-
-        var found = await db.TaxonomyNodes.CountAsync(n => nodeIds.Contains(n.Id), ct);
-        if (found != nodeIds.Count) return Results.BadRequest("Unknown taxonomy node.");
-
         var now = new UtcTimestamp(DateTime.UtcNow);
-        var group = ActiveGroup.Create(name, memberId, now, threshold);
-        db.Groups.Add(group);
-        foreach (var nodeId in nodeIds)
-            db.GroupTaxonomies.Add(GroupTaxonomy.Create(group.Id, nodeId, memberId, now));
+        var (group, error) = await AddGroupAsync(db, memberId, request.Name, request.TaxonomyNodeIds, request.MemberThreshold, now, ct);
+        if (group is null) return error!;
         await db.SaveChangesAsync(ct);
 
         var response = (await ProjectAsync(db, db.Groups.Where(g => g.Id == group.Id), memberId, ct)).Single();
         return Results.Created($"/groups/{group.Id.Id}", response);
+    }
+
+    /// <summary>
+    /// A Paid Tier Member starts a Group (ADR-0011): they join it and become its Group Admin (ADR-0010).
+    /// It gets the default member threshold, so one that never takes off goes Dormant like any other.
+    /// </summary>
+    private static async Task<IResult> Start(StartGroupRequest request, HttpContext context, PhotoDbContext db, CancellationToken ct)
+    {
+        var memberId = context.GetMemberId();
+        if (memberId is null) return Results.Unauthorized();
+        var founder = await db.Users.FirstOrDefaultAsync(u => u.Id == memberId, ct);
+        if (founder is not { IsPaidTier: true })
+            return Results.Json(new { message = "Starting a Group is a Paid Tier feature." }, statusCode: StatusCodes.Status403Forbidden);
+
+        var now = new UtcTimestamp(DateTime.UtcNow);
+        var (group, error) = await AddGroupAsync(db, memberId, request.Name, request.TaxonomyNodeIds, null, now, ct);
+        if (group is null) return error!;
+        db.GroupMemberships.Add(GroupMembership.Join(group, memberId, now));
+        db.GroupAdmins.Add(GroupAdmin.Appoint(group, founder, now));
+        await db.SaveChangesAsync(ct);
+
+        var response = (await ProjectAsync(db, db.Groups.Where(g => g.Id == group.Id), memberId, ct)).Single();
+        return Results.Created($"/groups/{group.Id.Id}", response with { CanModerate = true });
+    }
+
+    /// <summary>Validates a new Group and adds it, with its taxonomy links, to the context (not yet saved).</summary>
+    private static async Task<(ActiveGroup? Group, IResult? Error)> AddGroupAsync(
+        PhotoDbContext db, MemberId createdBy, string name, IReadOnlyList<Guid>? taxonomyNodeIds, int? memberThreshold,
+        UtcTimestamp now, CancellationToken ct)
+    {
+        GroupName groupName;
+        MemberThreshold? threshold;
+        try
+        {
+            groupName = new GroupName(name);
+            threshold = memberThreshold is { } t ? new MemberThreshold(t) : null;
+        }
+        catch (ArgumentException ex) { return (null, Results.BadRequest(ex.Message)); }
+
+        var nodeIds = (taxonomyNodeIds ?? []).Distinct().Select(id => new TaxonomyNodeId(id)).ToList();
+        if (nodeIds.Count == 0) return (null, Results.BadRequest("A Group must link to at least one taxonomy node."));
+
+        var found = await db.TaxonomyNodes.CountAsync(n => nodeIds.Contains(n.Id), ct);
+        if (found != nodeIds.Count) return (null, Results.BadRequest("Unknown taxonomy node."));
+
+        var group = ActiveGroup.Create(groupName, createdBy, now, threshold);
+        db.Groups.Add(group);
+        foreach (var nodeId in nodeIds)
+            db.GroupTaxonomies.Add(GroupTaxonomy.Create(group.Id, nodeId, createdBy, now));
+        return (group, null);
     }
 
     private static async Task<IResult> Rename(Guid id, RenameGroupRequest request, HttpContext context, PhotoDbContext db, CancellationToken ct)

@@ -2,6 +2,9 @@ namespace photo.Api.Features.Groups;
 
 public sealed record CreateGroupRequest(string Name, IReadOnlyList<Guid> TaxonomyNodeIds, int? MemberThreshold);
 
+/// <summary>A Paid Tier Member starting their own Group; the threshold is the default.</summary>
+public sealed record StartGroupRequest(string Name, IReadOnlyList<Guid> TaxonomyNodeIds);
+
 public sealed record RenameGroupRequest(string Name);
 
 public sealed record LinkTaxonomyNodeRequest(Guid TaxonomyNodeId);

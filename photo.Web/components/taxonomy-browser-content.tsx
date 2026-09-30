@@ -36,6 +36,14 @@ export function TaxonomyBrowserContent() {
         </aside>
 
         <main className="flex-1">
+          {accessToken && (
+            <Link
+              href={activeNode ? `/groups/new?node=${activeNode.id}` : "/groups/new"}
+              className="float-right ml-4 mb-4 text-sm text-zinc-400 hover:text-zinc-100"
+            >
+              + Start a Group
+            </Link>
+          )}
           {activeNode && (
             <Link href={`/feed/${activeNode.slug}`} className="inline-block mb-4 text-sm text-amber-500 hover:text-amber-400">
               Photos from {activeNode.name} and everywhere within it →
