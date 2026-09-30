@@ -1728,6 +1728,16 @@
     "remove_message": "Remove {count} image(s) from Community? This deletes them there, with {posts} Post(s) and {critiques} Critique(s). Your files on this computer are not changed.",
     "remove_ok": "Remove",
     "removed_toast": "{count} image(s) removed from Community",
-    "remove_nothing": "None of these images are shared to Community"
+    "remove_nothing": "None of these images are shared to Community",
+    "share_series": "Share collection as Series…",
+    "series_images_only": "This collection has no images to share",
+    "series_confirm_title": "Share collection as Series",
+    "series_confirm_message": "Share {count} image(s) as the Series “{name}” in Community? Your local files are not changed.",
+    "series_confirm_ok": "Share Series",
+    "series_queued_toast": "{count} image(s) queued for the Series",
+    "series_made_toast": "Series “{name}” is in Community with {count} Work(s)",
+    "series_not_made_toast": "Series “{name}” was not made: {reason}",
+    "paid_tier_title": "Paid Tier",
+    "series_paid_tier_only": "Sharing a collection as a Series is a Paid Tier feature."
   }
 }

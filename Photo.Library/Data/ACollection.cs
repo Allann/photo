@@ -107,6 +107,20 @@ public sealed class ACollection
             """, FromRow, id);
     }
 
+    /// <summary>The collection's images (JPG, HEIC, RAW…; not videos) in the order they were added: its order for a Series.</summary>
+    public static List<FileId> ImageFileIds(CollectionId id)
+    {
+        using var conn = Database.Open();
+        return ImageFileIds(conn, id);
+    }
+
+    internal static List<FileId> ImageFileIds(SqliteConnection conn, CollectionId id) => conn.Query("""
+        SELECT cf.file_id FROM acollections_files cf
+        JOIN afiles a ON a.id = cf.file_id
+        WHERE cf.collection_id = ?1 AND a.file_type IN (1, 3)
+        ORDER BY cf.added_at, cf.rowid
+        """, r => r.Id<FileId>(0), id);
+
     public static int Rename(CollectionId id, string name)
     {
         var trimmed = name.Trim();

@@ -161,6 +161,8 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
             },
             new(L.Get("collection.clear"), () => _ = Clear(collection)),
             MenuSpec.Separator,
+            new(L.Get("community.share_series"), () => _ = ShareAsSeries(collection)) { Icon = "cloud", Disabled = collection.Count == 0 },
+            MenuSpec.Separator,
             new(L.Get("collection.delete"), () => _ = Delete(collection)) { Icon = "trash", Danger = true },
         ];
     }
@@ -216,6 +218,14 @@ public sealed partial class CollectionTrayViewModel : PanelViewModel
         await Load(replacement);
         AppEvents.Publish("refresh-content");
         AppEvents.Publish("collection-deleted", collection.Id);
+    }
+
+    /// <summary>Paid Tier: Shares the collection's images as a Series in Community, in the collection's order (#36).</summary>
+    static async Task ShareAsSeries(ACollection collection)
+    {
+        var ids = await Task.Run(() => ACollection.ImageFileIds(collection.Id));
+        var flow = new CommunityActions(new CommunityDialogs(_ => Task.FromResult(true)), CommunitySession.Instance, AppShareQueue.Instance);
+        await flow.ShareSeriesAsync(collection.Name, ids);
     }
 
     static async Task RetryFailed()

@@ -34,12 +34,11 @@ public sealed class CommunityDialogs(Func<int, Task<bool>> confirmLargeBatch) : 
             L.Get("community.remove_ok"), warning: true);
 
     public Task<bool> ConfirmSeriesAsync(string name, int images) =>
-        Dialogs.Confirm("Share collection as Series",
-            $"Share {images} image(s) as the Series ‘{name}’ in Community? Your local files are not changed.",
-            "Share Series");
+        Dialogs.Confirm(L.Get("community.series_confirm_title"),
+            L.T("community.series_confirm_message", ("count", images), ("name", name)), L.Get("community.series_confirm_ok"));
 
     public Task PaidTierOnlyAsync() =>
-        Dialogs.Alert("Paid Tier", "Sharing a collection as a Series is a Paid Tier feature.");
+        Dialogs.Alert(L.Get("community.paid_tier_title"), L.Get("community.series_paid_tier_only"));
 
     public void Info(string key) => Toast.Info(L.Get(key));
     public void Success(string key, int count) => Toast.Success(L.T(key, ("count", count)));
