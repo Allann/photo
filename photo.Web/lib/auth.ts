@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import Keycloak from "next-auth/providers/keycloak"
+import { endKeycloakSession } from "@/lib/keycloak-logout"
 import { refreshAccessToken } from "@/lib/keycloak-refresh"
 
 /** Refresh this long before Keycloak's access token (5 minutes by default) actually expires. */
@@ -15,6 +16,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   // Guests go straight to Keycloak and come back to the page they asked for (app/signin/route.ts).
   pages: { signIn: "/signin" },
+  events: {
+    async signOut(message) {
+      if ("token" in message) await endKeycloakSession(message.token)
+    },
+  },
   callbacks: {
     // Routes matched by proxy.ts require a live session; guests are redirected to sign in.
     authorized({ auth }) {
